@@ -8,3 +8,5 @@ SecondAttempt.html
 *.zip
 publish*.ps1
 *.log
+Start-Mira.cmd
+

@@ -120,6 +120,8 @@ export function understand(raw,s){
   if(s.phase==='verify'){
     result.recipient=!asking&&(verified(t)||(affirm.test(t)&&concrete&&!/^(sure|okay) /.test(t)));
     if(!result.recipient)return choose(result.topic||'unclear');
+    // "Yes, this is my order" resembles a tracking FAQ. Explicit identity wins.
+    if(result.topic==='status'&&!/where|kahan|कहाँ|status|track|already|out for delivery/.test(t))result.topic='';
     if(!concrete)return choose('recipient');
   }
   if(result.choice&&!concrete)return choose('unclear');

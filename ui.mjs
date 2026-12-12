@@ -5,69 +5,150 @@ const set=(id,value)=>$(id).textContent=value;
 function node(tag,text,cls=''){const n=document.createElement(tag);n.textContent=text;n.className=cls;return n}
 const scenarios={lost:'The courier saves the request but its reply is lost. Check the receipt before confirming.',normal:'The courier immediately returns a matching receipt.',unknown:'The courier times out and the lookup finds no receipt. Keep the case pending.',invalid:'The courier returns the wrong day. The agent must catch the mismatch.',limit:'The courier refuses the request. Stop and flag it for review.'};
 const synth=window.speechSynthesis, Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
-let s, busy=false, sound=false, listening=null, phrase=null, played=0, timeout, ledger=new Map();
-let auto=false,nextListen,listenDeadline=0;
-const available=()=>synth?.getVoices?.()||[];
-function voiceList(){
-  const old=$('voice').value;
-  $('voice').replaceChildren(new Option('Automatic',''));
-  const target=hi()?'hi':'en';
-  const voices=available().filter(v=>v.lang.toLowerCase().startsWith(target));
-  const rank=v=>(v.lang.toLowerCase().endsWith('in')?5:0)+(/natural|neural|premium|enhanced/i.test(v.name)?4:0)+(v.default?1:0);
-  for(const v of voices.sort((a,b)=>rank(b)-rank(a)))$('voice').add(new Option(v.name+' · '+v.lang,v.voiceURI));
-  if(voices.some(v=>v.voiceURI===old))$('voice').value=old;
-}
-function pause(){
-  auto=false;clearTimeout(nextListen);
-  set('auto','Start voice call');$('auto').setAttribute('aria-pressed','false');
-}
-const hi=()=>$('lang').value==='hi';
-const note=(t,bad=false)=>{set('note',t);$('note').className=bad?'bad':''};
-const latest=()=>s.events.filter(e=>e.kind==='agent').at(-1).text;
 async function api(path,data){
   const res=await fetch('/'+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(14000)}:{cache:'no-store'});
   if(!res.ok&&res.status!==409)throw Error('Request unavailable');
   return await res.json();
 }
+let s, busy=false, sound=false, played=0, ledger=new Map();
+let auto=false, nextListen, listenDeadline=0, idleTimer, retries=0, interruptions=0;
+let phrase=null, listening=null, mic=null, request=null, speechTimer, captureTimer, finalTimer;
+let cloud=false, boot=0, lastOutput='', endedAt=0;
+const useCloud=()=>cloud&&$('audioMode').value==='deepgram';
+const hi=()=>$('lang').value==='hi';
+const note=(t,bad=false)=>{set('note',t);$('note').className=bad?'bad':''};
+const latest=()=>s.events.filter(e=>e.kind==='agent').at(-1).text;
+const available=()=>synth?.getVoices?.()||[];
+function voiceList(){
+  const old=$('voice').value;
+  $('voice').replaceChildren(new Option(useCloud()&&!hi()?'Deepgram · Andromeda':'Automatic',''));
+  const target=hi()?'hi':'en';
+  const voices=available().filter(v=>v.lang.toLowerCase().startsWith(target));
+  const rank=v=>(v.lang.toLowerCase().endsWith('in')?4:0)+(/natural|neural|premium|enhanced|google/i.test(v.name)?8:0)+(v.default?1:0);
+  for(const v of voices.sort((a,b)=>rank(b)-rank(a)))$('voice').add(new Option(v.name+' · '+v.lang,v.voiceURI));
+  if(voices.some(v=>v.voiceURI===old))$('voice').value=old;
+}
 function controls(){
   const ended=!s||terminal(s);
   for(const id of ['mic','reply','send','hang'])$(id).disabled=busy||ended;
   for(const id of ['lang','fault','mode'])$(id).disabled=busy||!!s?.version;
-  $('reset').disabled=busy;
-  $('speak').disabled=!synth||busy||!s;
-  $('preview').disabled=busy||!s||!synth;
+  $('audioMode').disabled=auto||busy||!!mic;
+  $('speak').disabled=(!synth&&!useCloud())||busy||!s;
+  $('preview').disabled=busy||!s;
   $('auto').disabled=ended||(!auto&&busy);
-  $('mic').classList.toggle('listening',!!listening);
-  $('mic').setAttribute('aria-label',listening?'Stop listening':'Speak to Mira');
+  const hearing=!!(listening||mic?.node)&&!busy&&!request;
+  $('mic').classList.toggle('listening',hearing&&!phrase);
+  $('mic').setAttribute('aria-label',hearing&&!phrase?'Stop listening':'Speak to Mira');
   set('speak',sound?'Sound on':'Sound off');
+  $('auto').setAttribute('aria-pressed',String(auto));
+  set('auto',auto?'Pause voice':'Start voice call');
   document.querySelectorAll('#chips button').forEach(b=>b.disabled=busy);
-  set('status',busy?'Working…':listening?'Listening…':phrase?'Speaking…':ended?'Call ended':'Waiting for your reply');
+  set('status',busy?'Working…':request?'Transcribing…':phrase?'Speaking…':ended?'Call ended':hearing?'Listening…':auto?'Connecting…':'Waiting for your reply');
+}
+function gate(reset=false){
+  mic?.node?.port.postMessage({enabled:!!(auto&&!busy&&!request&&!terminal(s)),playing:!!phrase,reset});
+}
+function stopOutput(){
+  clearTimeout(speechTimer);
+  const old=phrase;phrase=null;
+  if(old){old.cancel?.();endedAt=performance.now()}
+  gate();
+}
+function stopInput(){
+  clearTimeout(nextListen);clearTimeout(captureTimer);clearTimeout(finalTimer);
+  const rec=listening;listening=null;
+  if(rec)rec.abort();
+  request?.abort();request=null;
 }
 function quiet(){
-  clearTimeout(nextListen);
-  clearTimeout(timeout);
-  if(phrase){phrase=null;synth.cancel()}
-  if(listening){const rec=listening;listening=null;rec.abort()}
+  stopInput();stopOutput();controls();
+}
+function pause(){
+  auto=false;boot++;clearTimeout(idleTimer);
+  stopInput();
+  if(mic){
+    const old=mic;mic=null;
+    old.stream?.getTracks().forEach(track=>track.stop());
+    old.node?.disconnect();old.source?.disconnect();old.ctx.close().catch(()=>{});
+  }
   controls();
 }
+function stopCall(message,bad=true){
+  pause();quiet();note(message,bad);
+}
+function armIdle(){
+  clearTimeout(idleTimer);
+  if(auto)idleTimer=setTimeout(()=>stopCall('No speech for a minute. Press Start voice call to resume.',false),60000);
+}
+function interrupt(){
+  if(!phrase)return;
+  interruptions++;played=0;stopOutput();controls();
+  note('Listening · playback interrupted');
+}
+function echoOfMira(text){
+  const words=t=>t.toLowerCase().replace(/[^\p{L}\p{M}\p{N} ]/gu,' ').trim().split(/\s+/);
+  const parts=words(text);
+  if(!lastOutput||(!phrase&&performance.now()-endedAt>550&&!mic?.interrupted))return false;
+  const said=new Set(words(lastOutput));
+  return parts.length>=3&&parts.filter(w=>said.has(w)).length/parts.length>=.8;
+}
+function listenAgain(){
+  if(!auto||busy||terminal(s)||document.hidden||request)return;
+  if(Date.now()>listenDeadline)return stopCall('Call paused after ten minutes.',false);
+  if(useCloud()){gate();controls();return}
+  if(!listening)listen();
+}
+async function audioPost(path,body,signal){
+  const url='/'+path+'?id='+encodeURIComponent(s.id)+'&version='+s.version;
+  const r=await fetch(url,{method:'POST',headers:{'X-Mira-Voice':'1','Content-Type':'application/octet-stream'},body,signal:AbortSignal.any([signal,AbortSignal.timeout(11500)])});
+  if(!r.ok)throw Object.assign(Error('Speech service '+r.status),{status:r.status});
+  return r;
+}
+function providerError(e){
+  $('audioMode').value='browser';
+  cloud=false;
+  stopCall('Voice service stopped ('+(e.status||'connection')+'). Browser voice selected. Resume when ready.');
+  voiceList();
+}
 function speak(){
-  quiet();if(!sound||!synth)return;
-  const u=new SpeechSynthesisUtterance(latest());phrase=u;u.lang=hi()?'hi-IN':'en-IN';u.rate=Number($('rate').value);
+  if(!sound){listenAgain();return}
+  const token={rev:s.rev,version:s.version};phrase=token;
+  lastOutput=latest();played=0;
+  const finish=()=>{
+    if(phrase!==token||s.version!==token.version)return;
+    phrase=null;endedAt=performance.now();clearTimeout(speechTimer);played=token.rev;
+    if(auto){armIdle();listenAgain()}
+    controls();
+  };
+  const failed=()=>{
+    if(phrase!==token)return;
+    stopOutput();controls();listenAgain();
+    note('Playback unavailable. Read the message on screen. The mic stays available.',true);
+  };
+  controls();listenAgain();gate();
+  speechTimer=setTimeout(failed,26000);
+  if(useCloud()&&!hi()&&!$('voice').value){
+    const controller=new AbortController();
+    let audio,src;
+    const release=()=>{if(src)URL.revokeObjectURL(src);src=null};
+    token.cancel=()=>{controller.abort();audio?.pause();release()};
+    audioPost('speak',undefined,controller.signal).then(r=>r.blob()).then(blob=>{
+      if(phrase!==token)return;
+      src=URL.createObjectURL(blob);audio=new Audio(src);
+      audio.playbackRate=Number($('rate').value);
+      audio.onended=()=>{release();finish()};audio.onerror=failed;
+      return audio.play();
+    }).catch(e=>{if(phrase===token)providerError(e)});
+    return;
+  }
+  if(!synth)return failed();
+  const spoken=latest().replaceAll('14 December','the fourteenth of December').replaceAll('15 December','the fifteenth of December');
+  const u=new SpeechSynthesisUtterance(spoken);
+  u.lang=hi()?'hi-IN':'en-IN';u.rate=Number($('rate').value)*.96;
   const key=$('voice').value||$('voice').options[1]?.value;
   const voice=available().find(v=>v.voiceURI===key);
   if(voice){u.voice=voice;u.lang=voice.lang}
-  const version=s.version,revision=s.rev;
-  controls();
-  u.onend=()=>{
-    if(phrase!==u||s.version!==version)return;
-    phrase=null;clearTimeout(timeout);played=revision;controls();
-    if(auto&&!terminal(s))nextListen=setTimeout(()=>{if(auto&&!busy&&!phrase&&!listening)listen()},300);
-  };
-  const failed=()=>{
-    if(phrase!==u)return;
-    pause();quiet();note('Audio unavailable. Choose a different voice or use the reply buttons.',true);
-  };
-  u.onerror=failed;timeout=setTimeout(failed,20000);
+  u.onend=finish;u.onerror=failed;token.cancel=()=>synth.cancel();
   try{synth.speak(u)}catch{failed()}
 }
 function suggestions(){
@@ -100,8 +181,8 @@ function render(){
   }
   if(!logs.children.length)logs.append(node('p','Waiting for the recipient to confirm. No order details disclosed.','muted'));
   chat.scrollTop=chat.scrollHeight;logs.scrollTop=logs.scrollHeight;
-  set('tip',terminal(s)?'Case complete. Choose New case to change the language or courier scenario.':'Try it  /  Confirm the order, choose Monday, switch to Tuesday, then approve. Tap Talk to interrupt Mira.');
-  note(terminal(s)?'Session closed. No further actions allowed.':auto?'Voice call on. Mira listens after each reply. Tap Talk to interrupt.':hi()?'बोलने के लिए Talk दबाएँ या अपना जवाब लिखें।':'Start a voice call, tap Talk once per turn or type a reply.');
+  set('tip',terminal(s)?'Case complete. Choose New case to change the language or courier scenario.':'Try it  /  Confirm the order, choose Monday, switch to Tuesday, then approve. During a voice call, speak to interrupt.');
+  note(terminal(s)?'Session closed. No further actions allowed.':auto?'Voice call on. Speak naturally to interrupt. Pause to stop.':hi()?'बोलने के लिए Talk दबाएँ या अपना जवाब लिखें।':'Press Start voice call once or type a reply.');
   suggestions();controls();
 }
 async function reset(){
@@ -109,18 +190,19 @@ async function reset(){
   const prefs={lang:$('lang').value,fault:$('fault').value,mode:$('mode').value};
   try{
     s=portable?start(prefs):await api('start',prefs);
-    ledger.clear();render();speak();
+    ledger.clear();interruptions=0;render();speak();
   }catch{note('Could not open a case. Check the local server and try New case.',true)}
   finally{busy=false;controls()}
 }
-async function submit(text,source){
+async function submit(text,source,readback=played){
   if(busy||!s||terminal(s)||!text.trim())return;
-  quiet();busy=true;controls();$('reply').value='';
-  const data={text:text.trim(),id:s.id,version:s.version,source,readback:source==='voice'?played:s.rev};played=0;
+  quiet();busy=true;gate(true);controls();$('reply').value='';
+  const activeCall=auto,callToken=boot;
+  const data={text:text.trim(),id:s.id,version:s.version,source,readback:source==='voice'?readback:s.rev};played=0;
   try{
     if(portable)await turn(s,data,(state,op)=>sandbox(state,ledger,op));
     else s=await api('turn',data);
-    render();speak();
+    busy=false;const canSpeak=!activeCall||callToken===boot;render();if(canSpeak)speak();
   }catch{
     pause();try{if(!portable){s=await api('session?id='+s.id);render()}}catch{}
     note('Connection interrupted. Check the case report before continuing.',true);
@@ -131,42 +213,129 @@ $('hang').onclick=()=>submit(hi()?'कॉल बंद करो':'End call','bu
 $('speak').onclick=()=>{pause();sound=!sound;quiet();if(sound)speak()};
 $('preview').onclick=()=>{pause();sound=true;speak()};
 synth?.addEventListener?.('voiceschanged',voiceList);
-$('auto').onclick=()=>{
-  if(auto){pause();quiet();note('Voice call paused. You can type or resume.');return}
-  if(!Rec||!synth)return note('This browser does not support voice calls. Try Chrome or use text.',true);
-  auto=true;sound=true;listenDeadline=Date.now()+180000;
-  set('auto','Pause voice');$('auto').setAttribute('aria-pressed','true');
-  note('Mira listens after each reply. Pause to stop or tap Talk to interrupt.');
-  speak();
-};
-$('mic').onclick=()=>{
-  const wasListening=!!listening;
-  quiet();if(wasListening){pause();note('Stopped listening.');return}
-  listen();
-};
-function listen(){
-  if(!s||terminal(s)||busy)return;
-  if(auto&&(Date.now()>listenDeadline||document.hidden)){pause();return note('Voice call paused. Resume when ready.')}
-  if(!Rec)return note('Speech recognition unavailable. Try Chrome or use text.',true);
-  sound=!!synth;
+async function cloudInput(){
+  const id=++boot;
+  const ctx=new AudioContext({sampleRate:16000,latencyHint:'interactive'});
+  const current={ctx};mic=current;
   try{
-    const rec=new Rec();listening=rec;rec.lang=hi()?'hi-IN':'en-IN';rec.continuous=false;rec.interimResults=true;
-    const stop=message=>{if(listening!==rec)return;pause();quiet();note(message,true)};
-    rec.onresult=e=>{
-      if(listening!==rec)return;
-      const result=e.results[e.resultIndex||0],text=result?.[0]?.transcript?.trim();
-      if(result?.isFinal===false){if(text)note('Hearing “'+text+'”');return}
-      if(!text)return stop('No speech received. Tap Talk or type your reply.');
-      listening=null;clearTimeout(timeout);
-      if(text.length>320){pause();controls();note('Please try a shorter sentence.',true);return}
-      submit(text,'voice');
+    await ctx.resume();
+    if(id!==boot)return;
+    const stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+    if(id!==boot){stream.getTracks().forEach(t=>t.stop());return}
+    current.stream=stream;
+    await ctx.audioWorklet.addModule('/mic-worklet.js');
+    if(id!==boot)return;
+    current.source=ctx.createMediaStreamSource(stream);
+    current.node=new AudioWorkletNode(ctx,'mira-input');
+    let markReady;
+    const ready=new Promise(resolve=>{markReady=resolve});
+    current.node.onprocessorerror=()=>{if(mic===current)stopCall('Audio processor stopped. Check microphone settings.')};
+    current.node.port.onmessage=async({data})=>{
+      if(data.type==='ready'){markReady();return}
+      if(mic!==current||busy||request||!auto||terminal(s))return;
+      if(data.type==='start'){
+        current.interrupted=!!phrase||data.overlap;
+        current.readback=current.interrupted?0:played;
+        interrupt();armIdle();note('Hearing you…');return;
+      }
+      if(data.type==='long')return stopCall('Long or continuous sound detected. Try a headset and resume.');
+      if(data.type!=='turn')return;
+      const ctrl=new AbortController();request=ctrl;controls();
+      try{
+        const result=await (await audioPost('hear',data.pcm,ctrl.signal)).json();
+        if(request!==ctrl||mic!==current)return;
+        request=null;controls();
+        if(!result.text||result.text.length>320||result.confidence<.38||
+            (current.interrupted&&echoOfMira(result.text))){
+          if(++retries>=3)return stopCall('I couldn’t hear clearly. Check the mic or use a headset.');
+          note('I missed that. Please say it again.');gate(true);return;
+        }
+        retries=0;
+        await submit(result.text,'voice',result.confidence<.68?0:current.readback);
+      }catch(e){if(request===ctrl)providerError(e)}
     };
-    rec.onerror=e=>stop(e.error==='not-allowed'?'Microphone access denied. Use a typed reply.':'Mic · '+e.error+'. Try a typed reply or suggestion.');
-    rec.onend=()=>stop('No speech received. Tap Talk or type your reply.');
-    rec.start();controls();note('Listening… Tap Talk to stop.');
-    timeout=setTimeout(()=>stop('Listening stopped. Resume when ready.'),15000);
-  }catch{listening=null;pause();controls();note('Unable to start recognition. Use the reply buttons.',true)}
+    stream.getAudioTracks()[0].onended=()=>{if(mic===current)stopCall('Microphone disconnected.')};
+    current.source.connect(current.node);current.node.connect(ctx.destination);
+    await Promise.race([ready,new Promise((_,reject)=>setTimeout(()=>reject(Error('No audio frames')),5000))]);
+    if(id!==boot)return;
+    gate(true);controls();
+  }catch(e){
+    if(id===boot)stopCall(e.name==='NotAllowedError'?'Microphone access denied. Use a typed reply.':'Couldn’t open the microphone. Select Browser voice or check your audio input.');
+  }
 }
+function listen(){
+  if(!s||terminal(s)||busy||listening)return;
+  if(!Rec)return stopCall('Browser recognition unavailable. Try Chrome or use text.');
+  const rec=new Rec();listening=rec;
+  rec.lang=hi()?'hi-IN':'en-IN';rec.continuous=auto;rec.interimResults=true;
+  let words='',heardAt=null;
+  const finish=()=>{
+    if(listening!==rec||!words)return;
+    stopInput();retries=0;
+    if(words.length>320)return stopCall('Please try a shorter sentence.');
+    submit(words,'voice',heardAt??0);
+  };
+  const ended=reason=>{
+    if(listening!==rec)return;
+    if(words)return finish();
+    stopInput();
+    if(auto&&++retries<=4){
+      nextListen=setTimeout(listenAgain,reason==='network'?750:180);
+      controls();note('Reconnecting microphone…');return;
+    }
+    stopCall('Microphone paused ('+reason+'). Check speech access or use a typed reply.');
+  };
+  rec.onspeechstart=()=>{
+    if(listening!==rec)return;
+    if(heardAt===null)heardAt=phrase?0:played;
+    clearTimeout(finalTimer);
+    if(words)finalTimer=setTimeout(finish,2400);
+  };
+  rec.onresult=e=>{
+    if(listening!==rec)return;
+    let partial='';
+    for(let i=e.resultIndex||0;i<e.results.length;i++){
+      const item=e.results[i],text=item[0]?.transcript?.trim();
+      if(!text||echoOfMira(text))continue;
+      if(heardAt===null)heardAt=phrase?0:played;
+      interrupt();armIdle();
+      if(item.isFinal===false)partial+=' '+text;
+      else words=(words+' '+text).trim();
+    }
+    if(!words&&!partial)return;
+    note('Hearing “'+(words+partial).trim()+'”');
+    clearTimeout(finalTimer);
+    if(words)finalTimer=setTimeout(finish,partial?2000:auto?550:100);
+  };
+  rec.onerror=e=>{
+    if(listening!==rec)return;
+    if(e.error==='no-speech'||e.error==='network'||e.error==='aborted')return ended(e.error);
+    stopCall(e.error==='not-allowed'?'Microphone access denied. Use a typed reply.':'Mic · '+e.error+'. Check browser speech access.');
+  };
+  rec.onend=()=>ended('no speech');
+  try{rec.start();controls();if(!auto)note('Listening… Tap Talk to stop.');
+    captureTimer=setTimeout(()=>ended('quiet interval'),auto?30000:15000);
+  }catch{ended('recognition unavailable')}
+}
+async function startCall(){
+  if(auto){stopCall('Voice call paused. You can type or resume.',false);return}
+  if(!useCloud()&&(!Rec||!synth))return note('This browser does not support voice calls. Try Chrome or use text.',true);
+  quiet();auto=true;retries=0;sound=true;listenDeadline=Date.now()+600000;
+  controls();note('Microphone active. Speak to interrupt Mira. Pause to stop.');
+  if(useCloud())await cloudInput();
+  if(auto&&!busy&&!terminal(s)){armIdle();speak()}
+}
+$('auto').onclick=startCall;
+$('mic').onclick=()=>{
+  if(auto){
+    if(phrase){interrupt();listenAgain();return}
+    stopCall('Voice paused.',false);return;
+  }
+  if(useCloud())return startCall();
+  const active=!!listening;quiet();if(active){note('Stopped listening.');return}
+  sound=!!synth;listen();
+};
+$('audioMode').onchange=()=>{voiceList();controls();note(useCloud()?'Deepgram receives your spoken turns and English replies. Use fictional details.':'Browser speech mode selected.')};
 function modal(title,children){
   suspend();
   set('title',title);$('body').replaceChildren(...children);$('modal').showModal();
@@ -175,7 +344,7 @@ function report(){
   if(!s)return;
   const lines=s.events.map(e=>String(e.seq).padStart(2,'0')+'  '+e.kind+'  '+e.text).join('\n');
   const status=s.phase==='accepted'?'Matched receipt '+s.ref+'. The request was accepted. Actual delivery is unverified.':s.phase==='pending'?'The courier response timed out. No matching receipt was returned. Check the ledger before another submission.':s.phase==='review'?'Review required. '+(s.events.find(e=>e.kind==='incident')?.text||'Verify the buyer’s account of the attempt.'):'No accepted request.';
-  const b=node('button','Export JSON');b.onclick=()=>{const a=node('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(s,null,2)],{type:'application/json'}));a.download='SA-'+s.id.slice(0,6)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+  const b=node('button','Export JSON');b.onclick=()=>{const a=node('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...s,interruptions},null,2)],{type:'application/json'}));a.download='SA-'+s.id.slice(0,6)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
   modal('Case report · '+$('caseid').textContent,[node('h3','Buyer update'),node('p',latest()),node('h3','Investigation'),node('p',status),node('p','Injected scenario · '+$('fault').selectedOptions[0].text+' · '+s.mode+' · '+s.lang),b,node('pre',lines)]);
 }
 $('rca').onclick=report;
@@ -196,5 +365,15 @@ window.addEventListener('pagehide',suspend);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()});
 set('engine',portable?'Browser · Local':'Local server · SQLite');
 set('privacy',portable?'Session in memory':'Transcript stored in local SQLite');
-if(!portable){try{$('mode').hidden=!(await api('config')).model}catch{}}
+if(!portable){
+  try{
+    const config=await api('config');$('mode').hidden=!config.model;
+    cloud=!!config.voice;
+    if(cloud){
+      $('audioMode').hidden=false;$('audioMode').value='deepgram';
+      set('engine','Local · Deepgram available');
+      set('privacy','Deepgram mode sends spoken turns and English replies to Deepgram. Usage may be billed.');
+    }
+  }catch{}
+}
 await reset();

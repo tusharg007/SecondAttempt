@@ -10,7 +10,7 @@ export function record(s,kind,text){
 }
 export function start({lang='en',fault='lost',id=crypto.randomUUID(),mode='local'}={}){
   const s={id,lang,fault,mode,phase:'verify',rev:0,day:'',ref:'',version:0,events:[],miss:0,started:Date.now()};
-  record(s,'agent',lang==='hi'?'नमस्ते, मैं मीरा हूँ, एक स्वचालित डिलीवरी सहायक। क्या ये आपका ऑर्डर है?':'Hi, I’m Mira, the automated delivery assistant. Am I speaking to the person who placed this order?');
+  record(s,'agent',lang==='hi'?'नमस्ते, मैं मीरा हूँ, एक स्वचालित डिलीवरी सहायक। क्या ये आपका ऑर्डर है?':'Hi, I’m Mira, your automated delivery assistant. Did you place this order?');
   return s;
 }
 export function checkReceipt(s,r){return r?.id===s.id && r.rev===s.rev && r.day===s.day && r.status==='accepted' && typeof r.ref==='string' && /^REQ-[A-F0-9]{8}$/.test(r.ref)}
@@ -90,7 +90,7 @@ export async function turn(s,input,tool,model){
   if(s.version>=16||Date.now()-s.started>600000)return review('limit');
   if(topic==='hindi'||topic==='english')s.lang=topic==='hindi'?'hi':'en';
   const answer=key=>answers[key]?pair(...answers[key])+' ':'';
-  const options=prefix=>say(prefix+pair('Would Monday, 14 December or Tuesday, 15 December work better?','सोमवार चौदह दिसंबर या मंगलवार पंद्रह दिसंबर, कौन सा दिन ठीक रहेगा?'));
+  const options=prefix=>say(prefix+pair('Would Monday the 14th or Tuesday the 15th of December work for you?','सोमवार चौदह दिसंबर या मंगलवार पंद्रह दिसंबर, कौन सा दिन ठीक रहेगा?'));
   const verifying=s.phase==='verify';
   if(verifying){
     if(!recipient){
@@ -99,7 +99,7 @@ export async function turn(s,input,tool,model){
       return say(intro+pair('Did you place this order?','क्या ये ऑर्डर आपने किया था?'));
     }
     s.phase='choose';s.miss=0;record(s,'lookup','2 eligible dates · Asia/Kolkata');
-    if(!choice&&!topic)return options(pair('Thanks. Your delivery didn’t go through. ','धन्यवाद। डिलीवरी नहीं हो पाई। '));
+    if(!choice&&!topic)return options(pair('Thanks. We missed you. ','धन्यवाद। डिलीवरी नहीं हो पाई। '));
   }
   if(intent==='approve'&&s.phase==='confirm'&&input.readback===s.rev){
     record(s,'consent','Approved revision '+s.rev+' · '+(input.source==='voice'?'after playback':'on screen'));
@@ -122,7 +122,7 @@ export async function turn(s,input,tool,model){
     s.ref=result.ref;
     record(s,'receipt',s.ref+' · '+dates[s.day]);
     record(s,'claim',s.ref+' · request accepted');
-    return done('accepted','The courier accepted your request for '+dates[s.day]+'. The delivery time isn’t guaranteed.','कूरियर ने '+hindi[s.day]+' का अनुरोध स्वीकार किया है। समय पक्का नहीं है।');
+    return done('accepted','The courier accepted your request for '+dates[s.day]+'. They haven’t confirmed a time.','कूरियर ने '+hindi[s.day]+' का अनुरोध स्वीकार किया है। समय पक्का नहीं है।');
   }
 
   const read=(prefix='')=>{
@@ -137,6 +137,7 @@ export async function turn(s,input,tool,model){
   }
   if(choice){
     s.day='';s.phase='choose';
+    if(choice==='unavailable'&&/\btoday\b|आज/i.test(text))return say(pair('The courier hasn’t offered a slot today. The earliest is Monday, December 14th. Would that work, or is Tuesday better?','आज का स्लॉट नहीं है। सोमवार चौदह दिसंबर या मंगलवार पंद्रह दिसंबर, कौन सा दिन ठीक रहेगा?'));
     if(choice==='neither')return say(answer(choice));
     return options(answer(choice));
   }

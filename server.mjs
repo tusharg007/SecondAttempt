@@ -1,3 +1,4 @@
+import {voiceRequest} from './speech-service.mjs';
 import {createServer} from 'node:http';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
@@ -6,7 +7,7 @@ import {pathToFileURL} from 'node:url';
 import {start,turn,sandbox,faults,terminal} from './agent.mjs';
 import {classify} from './model.mjs';
 const read=name=>readFileSync(new URL(name,import.meta.url),'utf8');
-export async function launch({port=4178,file='secondattempt.sqlite',key=process.env.GROQ_API_KEY}={}){
+export async function launch({port=4178,file='secondattempt.sqlite',key=process.env.GROQ_API_KEY,speech=null}={}){
   const db=new DatabaseSync(file);
   db.exec(`
     CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY, data TEXT);
@@ -39,13 +40,14 @@ export async function launch({port=4178,file='secondattempt.sqlite',key=process.
   }
   const server=createServer(async(req,res)=>{
     const send=(data,status=200,type='application/json')=>{
-      res.writeHead(status,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'"});
+      res.writeHead(status,{'Content-Type':type+'; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':"default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; media-src 'self' blob:"});
       res.end(type==='application/json'?JSON.stringify(data):data);
     };
     try{
       if(!['127.0.0.1:'+server.address().port,'localhost:'+server.address().port].includes(req.headers.host))return send({},403);
       if(req.headers.origin&&req.headers.origin!=='http://'+req.headers.host)return send({},403);
       const url=new URL(req.url,origin), path=url.pathname;
+      if(speech&&(path==='/speak'||path==='/hear'))return await voiceRequest(req,url,load,speech,send);
       if(path==='/reattempts'||path==='/reattempts/by-key'){
         if(req.headers['x-internal']!==secret)return send({},403);
         const s=load(url.searchParams.get('id'));
@@ -59,8 +61,8 @@ export async function launch({port=4178,file='secondattempt.sqlite',key=process.
         if(path==='/')return send(read('./index.html'),200,'text/html');
         if(path==='/demo')return send(read('./docs/index.html'),200,'text/html');
         if(path==='/review')return send(read('./REVIEW.html'),200,'text/html');
-        if(path==='/ui.mjs'||path==='/agent.mjs'||path==='/language.mjs')return send(read('.'+path),200,'text/javascript');
-        if(path==='/config')return send({model:!!key&&allowance>0});
+        if(path==='/mic-worklet.js'||path==='/ui.mjs'||path==='/agent.mjs'||path==='/language.mjs')return send(read('.'+path),200,'text/javascript');
+        if(path==='/config')return send({model:!!key&&allowance>0,voice:!!speech});
         if(path==='/audit')return send(db.prepare(read('./lab/scope.sql')).all());
         if(path==='/session'){
           const s=load(url.searchParams.get('id'));

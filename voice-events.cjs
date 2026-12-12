@@ -2,7 +2,7 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 (async()=>{
- const origin='http://127.0.0.1:4178';
+ const origin=process.env.MIRA_TEST_ORIGIN||'http://127.0.0.1:4178';
  const browser=await chromium.launch({headless:true,executablePath:process.env.PW_SHELL});
  try{
   const page=await browser.newPage();
@@ -59,6 +59,18 @@ const assert=require('node:assert/strict');
    await page.locator('#reset').click();
    await page.getByText('Yes, this is my order',{exact:true}).waitFor();
    await page.locator('#auto').click();await finish();await status('Listening…');
+   await page.evaluate(()=>{window.beforeSilence=window.sim;window.sim.onerror({error:'no-speech'})});
+   await page.waitForFunction(()=>window.sim!==window.beforeSilence);
+   assert.equal(await page.locator('#auto').getAttribute('aria-pressed'),'true');
+   await page.evaluate(()=>{window.beforeSilence=window.sim;window.sim.onend()});
+   await page.waitForFunction(()=>window.sim!==window.beforeSilence);
+   await page.evaluate(()=>window.sim.onresult({results:[[{transcript:'Yes this is my order'}]]}));
+   await status('Speaking…');
+   await page.evaluate(()=>window.sim.onresult({results:[Object.assign([{transcript:'Tuesday'}],{isFinal:false})]}));
+   await status('Listening…');
+   await page.evaluate(()=>window.sim.onresult({results:[[{transcript:'Tuesday'}]]}));
+   await page.locator('#date').getByText('15 Dec').waitFor();
+   assert.equal(await page.locator('#posts').innerText(),'0');
    await page.evaluate(()=>window.sim.onerror({error:'not-allowed'}));
    assert.equal(await page.locator('#auto').getAttribute('aria-pressed'),'false');
    assert.match(await page.locator('#note').innerText(),/denied/);

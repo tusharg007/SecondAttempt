@@ -33,7 +33,7 @@ footer{margin-top:16px;display:flex;gap:12px;justify-content:space-between;flex-
 <header><nav><div class="brand"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 9 16 2l13 7v14l-13 7-13-7ZM3 9l13 7 13-7M16 16v14M10 5l13 7v6"/></svg>Second<span>Attempt</span></div><div class="row"><span class="badge" id="engine">Demo workspace</span><button id="evidence" class="compact">Prompt results ↗</button></div></nav></header>
 <main>
 <div class="spread intro"><div><h1>Missed delivery desk</h1><p class="sub">Play the buyer. Change the date mid-call and see what the courier confirms.</p></div>
-<div class="row" id="settings"><select aria-label="Conversation language" id="lang"><option value="en">English · India</option><option value="hi">हिन्दी / Hinglish</option></select><select id="mode" aria-label="Agent mode" hidden><option value="rules">Local</option><option value="groq">Groq + local</option></select><button id="reset">↻ New case</button></div></div>
+<div class="row" id="settings"><select id="audioMode" aria-label="Speech engine" hidden><option value="browser">Browser voice</option><option value="deepgram">Deepgram voice</option></select><select aria-label="Conversation language" id="lang"><option value="en">English · India</option><option value="hi">हिन्दी / Hinglish</option></select><select id="mode" aria-label="Agent mode" hidden><option value="rules">Local</option><option value="groq">Groq + local</option></select><button id="reset">↻ New case</button></div></div>
 <div class="grid"><section class="card">
 <div class="spread pad line"><div class="row"><div class="avatar"><svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M3 13v4m6-9v14m6-20v26m6-20v14m6-9v4"/></svg></div><div><h2>Mira</h2><small id="status" role="status">Delivery assistant</small></div></div>
 <div class="actions"><button id="auto" class="compact main" aria-pressed="false">Start voice call</button><button id="speak" class="compact">Sound off</button><button id="hang" class="compact end">End call</button></div></div>
@@ -47,7 +47,7 @@ footer{margin-top:16px;display:flex;gap:12px;justify-content:space-between;flex-
 <div class="actions"><label>Voice <select id="voice" aria-label="Playback voice"><option value="">Automatic</option></select></label>
 <label>Speed <select id="rate"><option value="0.88">Slower</option><option value="1" selected>Normal</option><option value="1.14">Faster</option></select></label>
 <button id="preview" class="compact">Replay last reply</button></div>
-<small>Start voice call listens after each reply. Pause to stop. Talk interrupts. Only use fictional details.</small></details></section>
+<small>Start once. Speak over Mira to interrupt. Pause stops the mic. A headset helps prevent echo. Only use fictional details.</small></details></section>
 <aside class="panel"><section class="card dark pad">
 <div class="spread"><span class="eyebrow">Courier sandbox</span><code id="caseid"></code></div>
 <select id="fault" aria-label="Courier behaviour"><option value="lost">Timeout after save</option><option value="normal">Normal acceptance</option><option value="unknown">Timeout · unresolved</option><option value="invalid">Wrong date on receipt</option><option value="limit">Rate limit · HTTP 429</option></select>

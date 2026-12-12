@@ -2,7 +2,7 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict');
 (async()=>{
- const origin='http://127.0.0.1:4178';
+ const origin=process.env.MIRA_TEST_ORIGIN||'http://127.0.0.1:4178';
  const browser=await chromium.launch({headless:true,...(process.env.PW_SHELL?{executablePath:process.env.PW_SHELL}:{})});
  try{
   const page=await browser.newPage({viewport:{width:1360,height:880}});
