@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 import {start,turn,sandbox,faults,terminal} from './agent.mjs';
-import {classify} from './model.mjs';
+import {converse} from './dialogue.mjs';
 const read=name=>readFileSync(new URL(name,import.meta.url),'utf8');
 export async function launch({port=4178,file='secondattempt.sqlite',key=process.env.GROQ_API_KEY,speech=null}={}){
   const db=new DatabaseSync(file);
@@ -32,7 +32,7 @@ export async function launch({port=4178,file='secondattempt.sqlite',key=process.
   }
   const load=id=>{const row=db.prepare('SELECT data FROM sessions WHERE id=?').get(id);return row&&JSON.parse(row.data)};
   const locks=new Set(), secret=randomUUID();
-  let allowance=10,origin='';
+  let allowance=60,origin='';
   async function tool(s,op){
     const route=op==='submit'?'/reattempts':'/reattempts/by-key';
     const res=await fetch(origin+route+'?id='+s.id+'&rev='+s.rev,{method:op==='submit'?'POST':'GET',headers:{'X-Internal':secret},signal:AbortSignal.timeout(2000)});
@@ -62,7 +62,7 @@ export async function launch({port=4178,file='secondattempt.sqlite',key=process.
         if(path==='/demo')return send(read('./docs/index.html'),200,'text/html');
         if(path==='/review')return send(read('./REVIEW.html'),200,'text/html');
         if(path==='/mic-worklet.js'||path==='/ui.mjs'||path==='/agent.mjs'||path==='/language.mjs')return send(read('.'+path),200,'text/javascript');
-        if(path==='/config')return send({model:!!key&&allowance>0,voice:!!speech});
+        if(path==='/config')return send({model:!!key&&allowance>0,voice:!!speech&&speech.hasDeepgram!==false,sarvam:!!speech?.hasSarvam,cascade:true});
         if(path==='/audit')return send(db.prepare(read('./lab/scope.sql')).all());
         if(path==='/session'){
           const s=load(url.searchParams.get('id'));
@@ -86,10 +86,10 @@ export async function launch({port=4178,file='secondattempt.sqlite',key=process.
       if(locks.has(s.id)||s.version!==b.version||terminal(s))return send(s,409);
       locks.add(s.id);
       try{
-        await turn(s,b,tool,s.mode==='groq'?async(text,session)=>{
+        await turn(s,b,tool,s.mode==='groq'?async(text,session,hint)=>{
           if(allowance<=0)throw Error('Limit');
           allowance--;
-          try{return await classify(text,session,key,'C')}
+          try{return await converse(text,session,key,hint)}
           catch(e){allowance=0;console.warn('Model disabled after provider error',e.status||e.name);throw e}
         }:null);
         save(s);return send(s);

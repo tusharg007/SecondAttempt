@@ -9,7 +9,7 @@ export function record(s,kind,text){
   s.events.push({seq:s.events.length+1,kind,text,rev:s.rev,day:s.day,ref:s.ref,at:Date.now()});
 }
 export function start({lang='en',fault='lost',id=crypto.randomUUID(),mode='local'}={}){
-  const s={id,lang,fault,mode,phase:'verify',rev:0,day:'',ref:'',version:0,events:[],miss:0,started:Date.now()};
+  const s={id,lang,fault,mode,memory:{lastTopic:'',previousDay:'',purposeCount:0},phase:'verify',rev:0,day:'',ref:'',version:0,events:[],miss:0,started:Date.now()};
   record(s,'agent',lang==='hi'?'नमस्ते, मैं मीरा हूँ, एक स्वचालित डिलीवरी सहायक। क्या ये आपका ऑर्डर है?':'Hi, I’m Mira, your automated delivery assistant. Did you place this order?');
   return s;
 }
@@ -27,6 +27,8 @@ export function sandbox(s,ledger,op){
 }
 
 const answers={
+  purpose:['Those dates are for the courier to try delivering your parcel again. You can choose a day or leave it for now.','ये तारीखें आपका पार्सल दोबारा पहुँचाने के लिए हैं। अभी दिन चुनना ज़रूरी नहीं है।'],
+  policy:['You can change your choice until you confirm it. I haven’t sent a request yet.','पुष्टि से पहले आप दिन बदल सकते हैं। अभी अनुरोध नहीं भेजा है।'],
   greet:['Hello! I’m here to help with a delivery.','नमस्ते! मैं डिलीवरी में मदद करने के लिए हूँ।'],
   help:['I can request a delivery date or flag a missed attempt for review.','मैं डिलीवरी का दिन चुनने या मामले की जाँच में मदद कर सकती हूँ।'],
   details:['I don’t have the item or order number. Please check your order history.','मेरे पास सामान या ऑर्डर नंबर की जानकारी नहीं है। कृपया अपने ऑर्डर देखें।'],
@@ -63,17 +65,24 @@ export async function turn(s,input,tool,model){
   const text=input.text.trim();
   record(s,'buyer',text);
   let {intent,topic,choice,recipient}=understand(text,s);
+  const memory=s.memory??={lastTopic:'',previousDay:'',purposeCount:0};
+  let spoken='';
+  if(s.phase!=='verify'&&!choice&&/^(why|why so|how come|what do you mean by that|kyun|क्यों)[?.! ]*$/i.test(text)){
+    topic=intent=memory.lastTopic||'purpose';
+  }
   if(model && s.phase!=='verify' && !['stop','wrong','review','decline'].includes(intent)){
     try{
-      const r=await model(text,s);
+      const r=await model(text,s,{intent,topic,choice});
       record(s,'model',r.intent+' · '+r.ms+' ms · '+r.variant);
       // A model may answer a side question or veto a write. Never let it select
       // an unsupported date, grant consent, or discard an explicit correction.
       if(intent==='approve'&&r.intent!=='approve')intent='unclear';
       if(!choice&&!topic&&intent==='unclear'){
         if(r.intent==='review')intent='review';
-        else if(Object.hasOwn(answers,r.intent)||r.intent==='repeat')intent=topic=r.intent;
+        else if(Object.hasOwn(answers,r.intent)||['memory','repeat'].includes(r.intent))intent=topic=r.intent;
       }
+      if(r.fact)record(s,'knowledge',r.fact+' · '+(r.spoken?'generated answer':'verified wording'));
+      if(r.spoken&&r.fact===topic&&!choice)spoken=r.spoken;
     }catch(e){
       record(s,'fallback','Model unavailable · '+(e.status||'offline')+' · switching to local interpretation');
       s.mode='local';
@@ -89,17 +98,20 @@ export async function turn(s,input,tool,model){
   if(topic==='wait')record(s,'pause','Buyer requested a pause');
   if(s.version>=16||Date.now()-s.started>600000)return review('limit');
   if(topic==='hindi'||topic==='english')s.lang=topic==='hindi'?'hi':'en';
-  const answer=key=>answers[key]?pair(...answers[key])+' ':'';
+  const answer=key=>key&&key===topic&&spoken?spoken+' ':answers[key]?pair(...answers[key])+' ':'';
   const options=prefix=>say(prefix+pair('Would Monday the 14th or Tuesday the 15th of December work for you?','सोमवार चौदह दिसंबर या मंगलवार पंद्रह दिसंबर, कौन सा दिन ठीक रहेगा?'));
   const verifying=s.phase==='verify';
   if(verifying){
     if(!recipient){
       if(!topic&&++s.miss>=3)return done('closed','I couldn’t confirm who I’m speaking to. I’ll leave it here.','पुष्टि नहीं हो पाई। धन्यवाद।');
-      const intro=['identity','greet','details','help','wait'].includes(topic)?answer(topic):topic&&!['repeat','english','hindi'].includes(topic)?pair('Before I share details, I need to check. ','पहले पुष्टि करनी होगी। '):'';
+      const intro=topic==='purpose'?answer('help'):['identity','greet','details','help','wait'].includes(topic)?answer(topic):topic&&!['repeat','english','hindi'].includes(topic)?pair('Before I share details, I need to check. ','पहले पुष्टि करनी होगी। '):'';
       return say(intro+pair('Did you place this order?','क्या ये ऑर्डर आपने किया था?'));
     }
     s.phase='choose';s.miss=0;record(s,'lookup','2 eligible dates · Asia/Kolkata');
-    if(!choice&&!topic)return options(pair('Thanks. We missed you. ','धन्यवाद। डिलीवरी नहीं हो पाई। '));
+    if(!choice&&!topic){
+      memory.lastTopic='purpose';
+      return options(pair('Thanks. The courier couldn’t deliver your parcel. Let’s pick a day to try again. ','धन्यवाद। आपका पार्सल पहुँच नहीं पाया। दोबारा डिलीवरी के लिए एक दिन चुन लें। '));
+    }
   }
   if(intent==='approve'&&s.phase==='confirm'&&input.readback===s.rev){
     record(s,'consent','Approved revision '+s.rev+' · '+(input.source==='voice'?'after playback':'on screen'));
@@ -132,17 +144,36 @@ export async function turn(s,input,tool,model){
   };
   if(choice==='mon'||choice==='tue'){
     const changed=s.day&&s.day!==choice;
+    if(changed)memory.previousDay=s.day;
+    memory.firstDay??=choice;
+    memory.lastTopic=topic||'purpose';
     s.day=choice;s.miss=0;
     return read(answer(topic)||(changed?pair('Got it. ','ठीक है। '):''));
   }
   if(choice){
+    if(s.day)memory.previousDay=s.day;
+    memory.lastTopic='options';
     s.day='';s.phase='choose';
     if(choice==='unavailable'&&/\btoday\b|आज/i.test(text))return say(pair('The courier hasn’t offered a slot today. The earliest is Monday, December 14th. Would that work, or is Tuesday better?','आज का स्लॉट नहीं है। सोमवार चौदह दिसंबर या मंगलवार पंद्रह दिसंबर, कौन सा दिन ठीक रहेगा?'));
     if(choice==='neither')return say(answer(choice));
     return options(answer(choice));
   }
   if(topic){
-    s.miss=0;
+    s.miss=0;memory.lastTopic=topic;
+    if(topic==='memory'){
+      const earlier=/previous|first|before|earlier|original|पहले/.test(text.toLowerCase());
+      const earlierDay=/first|original/i.test(text)?memory.firstDay:memory.previousDay;
+      const prior=earlier&&earlierDay?pair('Earlier you mentioned '+dates[earlierDay]+'. ','पहले आपने '+hindi[earlierDay]+' कहा था। '):'';
+      if(!s.day)return say(prior+pair('You haven’t chosen a day yet.','अभी आपने कोई दिन नहीं चुना है।'));
+      return read(prior+pair('Nothing has been sent yet. ','अभी अनुरोध नहीं भेजा है। '));
+    }
+    if(topic==='purpose'){
+      memory.purposeCount++;
+      const message=spoken|| (memory.purposeCount===1?answer('purpose'):pair('The parcel hasn’t reached you yet. I’m asking when you’ll be available to receive it.','पार्सल अभी आप तक नहीं पहुँचा है। मैं पूछ रही हूँ कि आप उसे किस दिन ले सकेंगे।'));
+      if(s.day)return read(message.trim()+' ');
+      return say(message);
+    }
+    if(!s.day&&['why','status','identity','fee','policy','details','miss','help','callback','wait'].includes(topic))return say(answer(topic));
     if(s.day)return read(answer(topic));
     return options(topic==='options'?'':answer(topic));
   }

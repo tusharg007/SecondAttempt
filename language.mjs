@@ -88,6 +88,10 @@ function nearest(t){
   return best;
 }
 function question(t){
+  // A request to explain the offer is different from a question about a past failure.
+  if(/^(?:and |but |sorry |wait )?(?:(?:work |works |that works |that is |what is (?:this|that) |what are (?:these|those) (?:days|dates) )?for what(?: reason| purpose| exactly)?|what for|what do you mean|why (?:are you asking|do you need (?:a |the )?(?:day|date))|what is this about|kis liye|kisliye|kis baat ke liye|kya matlab|किस लिए|किसलिए|क्या मतलब|किस बात के लिए)$/.test(t)||/what.*dates? (?:are )?for|purpose of (this|the) call|what.*work for|why are you asking/.test(t))return 'purpose';
+  if(/which (?:day|date) did i|what (?:day|date) did i|what did i (pick|choose|select|say|ask for)|what (?:was|is) my (?:first |previous |last )?(?:choice|date|day)|remind me (?:of )?(?:the|my) (choice|day|date)|maine (kya|kaun)|मैंने कौन/.test(t))return 'memory';
+  if(/how.*(change|correct).*(date|day)|can i (change|edit).*(day|date)|already (sent|booked|requested)|क्या.*बदल/.test(t))return 'policy';
   if(/^(?:hi|hello|hey|hii|good morning|good afternoon|नमस्ते|हैलो|hi how are you|how are you|can you hear me)$/.test(t))return 'greet';
   if(/which (order|package|parcel)|order (id|number)|what (item|order|parcel)|what did i order|seller|what is (in|inside)|कौन सा ऑर्डर|किसका ऑर्डर/.test(t))return 'details';
   if(/miss (it|this|the delivery) again|not (there|home)|another attempt after|how many attempts|फिर से नहीं/.test(t))return 'miss';
@@ -116,6 +120,7 @@ export function understand(raw,s){
   if(/^(no|no thanks|no thank you|not now|nahi|nahin|नहीं|मत भेजो)$|\b(don't (send|submit|book|want)|do not (send|book|submit)|cancel|hold off|leave it|never mind)\b|मत भेज|रहने दो/.test(t))return choose('decline');
   result.choice=resolveDay(t,s.day);
   result.topic=question(t);
+  if(result.topic==='memory'||result.topic==='policy')result.choice='';
   const concrete=['mon','tue'].includes(result.choice);
   if(s.phase==='verify'){
     result.recipient=!asking&&(verified(t)||(affirm.test(t)&&concrete&&!/^(sure|okay) /.test(t)));

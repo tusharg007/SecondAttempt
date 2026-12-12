@@ -29,11 +29,13 @@ form{display:flex;gap:7px}input{min-width:0;flex:1;background:#fafcfb}#mic{displ
 footer{margin-top:16px;display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap}footer a{color:#22604f}dialog{width:min(600px,94%);padding:24px;color:inherit;overflow:auto}dialog::backdrop{background:#05242088}dialog p{margin:13px 0}dialog h3{margin-top:18px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 Consolas,monospace}.badge{color:#bfeacf;font-size:13px}#settings{flex-wrap:wrap;gap:6px}
 @media(max-width:850px){.grid{grid-template-columns:1fr}.badge{display:none}nav{min-height:60px}.pad{padding:15px}.intro{align-items:start;flex-direction:column}.brand{font-size:19px}main{padding:16px 0}.spread{flex-wrap:wrap}.actions{gap:6px}#history{height:245px}#mic{padding:9px}button,select{font-size:14px}#mic span{display:none}}
 .prefs{padding:10px 20px;font-size:14px}.prefs summary{cursor:pointer;font-weight:600;color:#185446}.prefs .actions{margin:10px 0}.prefs select{max-width:min(210px,65vw);font-size:14px;padding:6px}#auto[aria-pressed=true]{background:#813428;color:white}#mic.listening{background:#8e352a}#note{overflow-wrap:anywhere}.row{flex-wrap:wrap}#mic{flex-wrap:nowrap}
+.intro{flex-wrap:wrap;margin-bottom:12px}#settings select{max-width:181px;font-size:14px}.route{margin:0 0 16px;padding-left:12px;border-left:3px solid #35987a;color:#145143;font-size:14px}.route small{display:block;margin-top:2px}.route a{color:#15594b}#timings{color:#536b66;font-size:12px}
 </style></head><body>
 <header><nav><div class="brand"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 9 16 2l13 7v14l-13 7-13-7ZM3 9l13 7 13-7M16 16v14M10 5l13 7v6"/></svg>Second<span>Attempt</span></div><div class="row"><span class="badge" id="engine">Demo workspace</span><button id="evidence" class="compact">Prompt results ↗</button></div></nav></header>
 <main>
 <div class="spread intro"><div><h1>Missed delivery desk</h1><p class="sub">Play the buyer. Change the date mid-call and see what the courier confirms.</p></div>
-<div class="row" id="settings"><select id="audioMode" aria-label="Speech engine" hidden><option value="browser">Browser voice</option><option value="deepgram">Deepgram voice</option></select><select aria-label="Conversation language" id="lang"><option value="en">English · India</option><option value="hi">हिन्दी / Hinglish</option></select><select id="mode" aria-label="Agent mode" hidden><option value="rules">Local</option><option value="groq">Groq + local</option></select><button id="reset">↻ New case</button></div></div>
+<div class="row" id="settings"><select id="audioMode" aria-label="Speech engine"><option value="browser">Browser voice</option><option id="dgOption" disabled value="deepgram">Deepgram</option><option id="inOption" disabled value="sarvam">Sarvam India</option></select><select aria-label="Conversation language" id="lang"><option value="en">English · India</option><option value="hi">हिन्दी / Hinglish</option></select><select id="mode" aria-label="Agent mode"><option value="rules">Local</option><option id="aiOption" disabled value="groq">Groq + knowledge</option></select><button id="reset">↻ New case</button></div></div>
+<div class="route"><b id="route"></b> <span id="timings"></span><small><span id="setup"></span> <a hidden id="fullDesk" href="http://127.0.0.1:4180/">Open voice desk on 4180 ↗</a></small></div>
 <div class="grid"><section class="card">
 <div class="spread pad line"><div class="row"><div class="avatar"><svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M3 13v4m6-9v14m6-20v26m6-20v14m6-9v4"/></svg></div><div><h2>Mira</h2><small id="status" role="status">Delivery assistant</small></div></div>
 <div class="actions"><button id="auto" class="compact main" aria-pressed="false">Start voice call</button><button id="speak" class="compact">Sound off</button><button id="hang" class="compact end">End call</button></div></div>
@@ -149,6 +151,10 @@ function nearest(t){
   return best;
 }
 function question(t){
+  // A request to explain the offer is different from a question about a past failure.
+  if(/^(?:and |but |sorry |wait )?(?:(?:work |works |that works |that is |what is (?:this|that) |what are (?:these|those) (?:days|dates) )?for what(?: reason| purpose| exactly)?|what for|what do you mean|why (?:are you asking|do you need (?:a |the )?(?:day|date))|what is this about|kis liye|kisliye|kis baat ke liye|kya matlab|किस लिए|किसलिए|क्या मतलब|किस बात के लिए)$/.test(t)||/what.*dates? (?:are )?for|purpose of (this|the) call|what.*work for|why are you asking/.test(t))return 'purpose';
+  if(/which (?:day|date) did i|what (?:day|date) did i|what did i (pick|choose|select|say|ask for)|what (?:was|is) my (?:first |previous |last )?(?:choice|date|day)|remind me (?:of )?(?:the|my) (choice|day|date)|maine (kya|kaun)|मैंने कौन/.test(t))return 'memory';
+  if(/how.*(change|correct).*(date|day)|can i (change|edit).*(day|date)|already (sent|booked|requested)|क्या.*बदल/.test(t))return 'policy';
   if(/^(?:hi|hello|hey|hii|good morning|good afternoon|नमस्ते|हैलो|hi how are you|how are you|can you hear me)$/.test(t))return 'greet';
   if(/which (order|package|parcel)|order (id|number)|what (item|order|parcel)|what did i order|seller|what is (in|inside)|कौन सा ऑर्डर|किसका ऑर्डर/.test(t))return 'details';
   if(/miss (it|this|the delivery) again|not (there|home)|another attempt after|how many attempts|फिर से नहीं/.test(t))return 'miss';
@@ -177,6 +183,7 @@ function understand(raw,s){
   if(/^(no|no thanks|no thank you|not now|nahi|nahin|नहीं|मत भेजो)$|\b(don't (send|submit|book|want)|do not (send|book|submit)|cancel|hold off|leave it|never mind)\b|मत भेज|रहने दो/.test(t))return choose('decline');
   result.choice=resolveDay(t,s.day);
   result.topic=question(t);
+  if(result.topic==='memory'||result.topic==='policy')result.choice='';
   const concrete=['mon','tue'].includes(result.choice);
   if(s.phase==='verify'){
     result.recipient=!asking&&(verified(t)||(affirm.test(t)&&concrete&&!/^(sure|okay) /.test(t)));
@@ -208,7 +215,7 @@ function record(s,kind,text){
   s.events.push({seq:s.events.length+1,kind,text,rev:s.rev,day:s.day,ref:s.ref,at:Date.now()});
 }
 function start({lang='en',fault='lost',id=crypto.randomUUID(),mode='local'}={}){
-  const s={id,lang,fault,mode,phase:'verify',rev:0,day:'',ref:'',version:0,events:[],miss:0,started:Date.now()};
+  const s={id,lang,fault,mode,memory:{lastTopic:'',previousDay:'',purposeCount:0},phase:'verify',rev:0,day:'',ref:'',version:0,events:[],miss:0,started:Date.now()};
   record(s,'agent',lang==='hi'?'नमस्ते, मैं मीरा हूँ, एक स्वचालित डिलीवरी सहायक। क्या ये आपका ऑर्डर है?':'Hi, I’m Mira, your automated delivery assistant. Did you place this order?');
   return s;
 }
@@ -226,6 +233,8 @@ function sandbox(s,ledger,op){
 }
 
 const answers={
+  purpose:['Those dates are for the courier to try delivering your parcel again. You can choose a day or leave it for now.','ये तारीखें आपका पार्सल दोबारा पहुँचाने के लिए हैं। अभी दिन चुनना ज़रूरी नहीं है।'],
+  policy:['You can change your choice until you confirm it. I haven’t sent a request yet.','पुष्टि से पहले आप दिन बदल सकते हैं। अभी अनुरोध नहीं भेजा है।'],
   greet:['Hello! I’m here to help with a delivery.','नमस्ते! मैं डिलीवरी में मदद करने के लिए हूँ।'],
   help:['I can request a delivery date or flag a missed attempt for review.','मैं डिलीवरी का दिन चुनने या मामले की जाँच में मदद कर सकती हूँ।'],
   details:['I don’t have the item or order number. Please check your order history.','मेरे पास सामान या ऑर्डर नंबर की जानकारी नहीं है। कृपया अपने ऑर्डर देखें।'],
@@ -262,17 +271,24 @@ async function turn(s,input,tool,model){
   const text=input.text.trim();
   record(s,'buyer',text);
   let {intent,topic,choice,recipient}=understand(text,s);
+  const memory=s.memory??={lastTopic:'',previousDay:'',purposeCount:0};
+  let spoken='';
+  if(s.phase!=='verify'&&!choice&&/^(why|why so|how come|what do you mean by that|kyun|क्यों)[?.! ]*$/i.test(text)){
+    topic=intent=memory.lastTopic||'purpose';
+  }
   if(model && s.phase!=='verify' && !['stop','wrong','review','decline'].includes(intent)){
     try{
-      const r=await model(text,s);
+      const r=await model(text,s,{intent,topic,choice});
       record(s,'model',r.intent+' · '+r.ms+' ms · '+r.variant);
       // A model may answer a side question or veto a write. Never let it select
       // an unsupported date, grant consent, or discard an explicit correction.
       if(intent==='approve'&&r.intent!=='approve')intent='unclear';
       if(!choice&&!topic&&intent==='unclear'){
         if(r.intent==='review')intent='review';
-        else if(Object.hasOwn(answers,r.intent)||r.intent==='repeat')intent=topic=r.intent;
+        else if(Object.hasOwn(answers,r.intent)||['memory','repeat'].includes(r.intent))intent=topic=r.intent;
       }
+      if(r.fact)record(s,'knowledge',r.fact+' · '+(r.spoken?'generated answer':'verified wording'));
+      if(r.spoken&&r.fact===topic&&!choice)spoken=r.spoken;
     }catch(e){
       record(s,'fallback','Model unavailable · '+(e.status||'offline')+' · switching to local interpretation');
       s.mode='local';
@@ -288,17 +304,20 @@ async function turn(s,input,tool,model){
   if(topic==='wait')record(s,'pause','Buyer requested a pause');
   if(s.version>=16||Date.now()-s.started>600000)return review('limit');
   if(topic==='hindi'||topic==='english')s.lang=topic==='hindi'?'hi':'en';
-  const answer=key=>answers[key]?pair(...answers[key])+' ':'';
+  const answer=key=>key&&key===topic&&spoken?spoken+' ':answers[key]?pair(...answers[key])+' ':'';
   const options=prefix=>say(prefix+pair('Would Monday the 14th or Tuesday the 15th of December work for you?','सोमवार चौदह दिसंबर या मंगलवार पंद्रह दिसंबर, कौन सा दिन ठीक रहेगा?'));
   const verifying=s.phase==='verify';
   if(verifying){
     if(!recipient){
       if(!topic&&++s.miss>=3)return done('closed','I couldn’t confirm who I’m speaking to. I’ll leave it here.','पुष्टि नहीं हो पाई। धन्यवाद।');
-      const intro=['identity','greet','details','help','wait'].includes(topic)?answer(topic):topic&&!['repeat','english','hindi'].includes(topic)?pair('Before I share details, I need to check. ','पहले पुष्टि करनी होगी। '):'';
+      const intro=topic==='purpose'?answer('help'):['identity','greet','details','help','wait'].includes(topic)?answer(topic):topic&&!['repeat','english','hindi'].includes(topic)?pair('Before I share details, I need to check. ','पहले पुष्टि करनी होगी। '):'';
       return say(intro+pair('Did you place this order?','क्या ये ऑर्डर आपने किया था?'));
     }
     s.phase='choose';s.miss=0;record(s,'lookup','2 eligible dates · Asia/Kolkata');
-    if(!choice&&!topic)return options(pair('Thanks. We missed you. ','धन्यवाद। डिलीवरी नहीं हो पाई। '));
+    if(!choice&&!topic){
+      memory.lastTopic='purpose';
+      return options(pair('Thanks. The courier couldn’t deliver your parcel. Let’s pick a day to try again. ','धन्यवाद। आपका पार्सल पहुँच नहीं पाया। दोबारा डिलीवरी के लिए एक दिन चुन लें। '));
+    }
   }
   if(intent==='approve'&&s.phase==='confirm'&&input.readback===s.rev){
     record(s,'consent','Approved revision '+s.rev+' · '+(input.source==='voice'?'after playback':'on screen'));
@@ -331,17 +350,36 @@ async function turn(s,input,tool,model){
   };
   if(choice==='mon'||choice==='tue'){
     const changed=s.day&&s.day!==choice;
+    if(changed)memory.previousDay=s.day;
+    memory.firstDay??=choice;
+    memory.lastTopic=topic||'purpose';
     s.day=choice;s.miss=0;
     return read(answer(topic)||(changed?pair('Got it. ','ठीक है। '):''));
   }
   if(choice){
+    if(s.day)memory.previousDay=s.day;
+    memory.lastTopic='options';
     s.day='';s.phase='choose';
     if(choice==='unavailable'&&/\btoday\b|आज/i.test(text))return say(pair('The courier hasn’t offered a slot today. The earliest is Monday, December 14th. Would that work, or is Tuesday better?','आज का स्लॉट नहीं है। सोमवार चौदह दिसंबर या मंगलवार पंद्रह दिसंबर, कौन सा दिन ठीक रहेगा?'));
     if(choice==='neither')return say(answer(choice));
     return options(answer(choice));
   }
   if(topic){
-    s.miss=0;
+    s.miss=0;memory.lastTopic=topic;
+    if(topic==='memory'){
+      const earlier=/previous|first|before|earlier|original|पहले/.test(text.toLowerCase());
+      const earlierDay=/first|original/i.test(text)?memory.firstDay:memory.previousDay;
+      const prior=earlier&&earlierDay?pair('Earlier you mentioned '+dates[earlierDay]+'. ','पहले आपने '+hindi[earlierDay]+' कहा था। '):'';
+      if(!s.day)return say(prior+pair('You haven’t chosen a day yet.','अभी आपने कोई दिन नहीं चुना है।'));
+      return read(prior+pair('Nothing has been sent yet. ','अभी अनुरोध नहीं भेजा है। '));
+    }
+    if(topic==='purpose'){
+      memory.purposeCount++;
+      const message=spoken|| (memory.purposeCount===1?answer('purpose'):pair('The parcel hasn’t reached you yet. I’m asking when you’ll be available to receive it.','पार्सल अभी आप तक नहीं पहुँचा है। मैं पूछ रही हूँ कि आप उसे किस दिन ले सकेंगे।'));
+      if(s.day)return read(message.trim()+' ');
+      return say(message);
+    }
+    if(!s.day&&['why','status','identity','fee','policy','details','miss','help','callback','wait'].includes(topic))return say(answer(topic));
     if(s.day)return read(answer(topic));
     return options(topic==='options'?'':answer(topic));
   }
@@ -368,14 +406,35 @@ let s, busy=false, sound=false, played=0, ledger=new Map();
 let auto=false, nextListen, listenDeadline=0, idleTimer, retries=0, interruptions=0;
 let phrase=null, listening=null, mic=null, request=null, speechTimer, captureTimer, finalTimer;
 let cloud=false, boot=0, lastOutput='', endedAt=0;
-const useCloud=()=>cloud&&$('audioMode').value==='deepgram';
+let config={},stats={};
+const useCloud=()=>cloud&&$('audioMode').value!=='browser';
+const indianVoice=()=>useCloud()&&$('audioMode').value==='sarvam';
+const cloudOutput=()=>useCloud()&&(indianVoice()||!hi());
+function pipeline(){
+  const ai=$('mode').value==='groq';
+  const asr=useCloud()?'Deepgram Nova-3':'Browser recognition';
+  const brain=ai?(config.cascade?'Groq + knowledge + memory':'Groq classifier'):'Local rules';
+  const out=indianVoice()?'Sarvam Bulbul':cloudOutput()?'Deepgram Aura-2':'Browser voice';
+  set('route',[asr,brain,out].join(' → '));
+  set('timings',Object.entries(stats).map(([k,v])=>k+' '+v+' ms').join(' · '));
+  set('setup',portable?'Browser demo. Run the local voice desk for cloud providers.':!cloud?'Cloud voices need the local voice launcher.':!config.sarvam?'For Indian voices, add SARVAM_API_KEY to the project .env and refresh.':indianVoice()?'Simran supports English and Hindi. Change the voice under Voice settings.':'Select Sarvam India for Indian English or Hindi.');
+  $('fullDesk').hidden=portable||cloud||location.port!=='4178';
+  set('privacy',portable?'Session in memory':['Local transcript',ai?'Groq receives conversation context':'',useCloud()?'Deepgram receives speech':'',cloudOutput()?(indianVoice()?'Sarvam':'Deepgram')+' receives replies':'',ai||useCloud()?'Usage may be billed':''].filter(Boolean).join(' · '));
+}
 const hi=()=>$('lang').value==='hi';
 const note=(t,bad=false)=>{set('note',t);$('note').className=bad?'bad':''};
 const latest=()=>s.events.filter(e=>e.kind==='agent').at(-1).text;
 const available=()=>synth?.getVoices?.()||[];
 function voiceList(){
   const old=$('voice').value;
-  $('voice').replaceChildren(new Option(useCloud()&&!hi()?'Deepgram · Andromeda':'Automatic',''));
+  pipeline();
+  if(cloudOutput()){
+    const names=indianVoice()?['Simran · English + Hindi',hi()?'Aparna · Hindi':'Simran · English']:['Andromeda','Thalia'];
+    $('voice').replaceChildren(new Option(names[0],''),new Option(names[1],'alternate'));
+    if(old==='alternate')$('voice').value=old;
+    return;
+  }
+  $('voice').replaceChildren(new Option('Automatic',''));
   const target=hi()?'hi':'en';
   const voices=available().filter(v=>v.lang.toLowerCase().startsWith(target));
   const rank=v=>(v.lang.toLowerCase().endsWith('in')?4:0)+(/natural|neural|premium|enhanced|google/i.test(v.name)?8:0)+(v.default?1:0);
@@ -453,15 +512,21 @@ function listenAgain(){
   if(!listening)listen();
 }
 async function audioPost(path,body,signal){
-  const url='/'+path+'?id='+encodeURIComponent(s.id)+'&version='+s.version;
+  const started=performance.now();
+  const url='/'+path+'?'+new URLSearchParams({id:s.id,version:s.version,engine:$('audioMode').value,voice:$('voice').value});
   const r=await fetch(url,{method:'POST',headers:{'X-Mira-Voice':'1','Content-Type':'application/octet-stream'},body,signal:AbortSignal.any([signal,AbortSignal.timeout(11500)])});
   if(!r.ok)throw Object.assign(Error('Speech service '+r.status),{status:r.status});
+  if(!signal.aborted){stats[path==='hear'?'ASR':'TTS']=Math.round(performance.now()-started);pipeline()}
   return r;
 }
-function providerError(e){
+function providerError(e,path='speak'){
+  const sarvam=path==='speak'&&indianVoice();
+  if([401,402,403,429].includes(e.status)){
+    if(sarvam){$('inOption').disabled=true;config.sarvam=false}
+    else {cloud=false;$('inOption').disabled=$('dgOption').disabled=true}
+  }
   $('audioMode').value='browser';
-  cloud=false;
-  stopCall('Voice service stopped ('+(e.status||'connection')+'). Browser voice selected. Resume when ready.');
+  stopCall((sarvam?'Sarvam':'Deepgram')+' stopped ('+(e.status||'connection')+'). Browser voice selected. Resume when ready.');
   voiceList();
 }
 function speak(){
@@ -481,7 +546,7 @@ function speak(){
   };
   controls();listenAgain();gate();
   speechTimer=setTimeout(failed,26000);
-  if(useCloud()&&!hi()&&!$('voice').value){
+  if(cloudOutput()){
     const controller=new AbortController();
     let audio,src;
     const release=()=>{if(src)URL.revokeObjectURL(src);src=null};
@@ -516,6 +581,9 @@ function suggestions(){
 }
 function render(){
   $('lang').value=s.lang;
+  if(s.mode==='local'&&$('mode').value==='groq'){
+    $('mode').value='rules';$('aiOption').disabled=true;set('aiOption','Groq · paused');
+  }
   voiceList();
   if(terminal(s)||s.events.filter(e=>e.kind==='intent').at(-1)?.text==='wait')pause();
   set('caseid','SA-'+s.id.slice(0,6).toUpperCase());
@@ -544,7 +612,7 @@ async function reset(){
   const prefs={lang:$('lang').value,fault:$('fault').value,mode:$('mode').value};
   try{
     s=portable?start(prefs):await api('start',prefs);
-    ledger.clear();interruptions=0;render();speak();
+    ledger.clear();interruptions=0;stats={};render();speak();
   }catch{note('Could not open a case. Check the local server and try New case.',true)}
   finally{busy=false;controls()}
 }
@@ -606,7 +674,7 @@ async function cloudInput(){
         }
         retries=0;
         await submit(result.text,'voice',result.confidence<.68?0:current.readback);
-      }catch(e){if(request===ctrl)providerError(e)}
+      }catch(e){if(request===ctrl)providerError(e,'hear')}
     };
     stream.getAudioTracks()[0].onended=()=>{if(mic===current)stopCall('Microphone disconnected.')};
     current.source.connect(current.node);current.node.connect(ctx.destination);
@@ -689,7 +757,7 @@ $('mic').onclick=()=>{
   const active=!!listening;quiet();if(active){note('Stopped listening.');return}
   sound=!!synth;listen();
 };
-$('audioMode').onchange=()=>{voiceList();controls();note(useCloud()?'Deepgram receives your spoken turns and English replies. Use fictional details.':'Browser speech mode selected.')};
+$('audioMode').onchange=()=>{quiet();stats={};$('voice').value='';voiceList();controls();note(useCloud()?'Press Start voice call. Use fictional details only.':'Browser speech mode selected.')};
 function modal(title,children){
   suspend();
   set('title',title);$('body').replaceChildren(...children);$('modal').showModal();
@@ -718,18 +786,23 @@ function suspend(){pause();quiet()}
 window.addEventListener('pagehide',suspend);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()});
 set('engine',portable?'Browser · Local':'Local server · SQLite');
-set('privacy',portable?'Session in memory':'Transcript stored in local SQLite');
 if(!portable){
-  try{
-    const config=await api('config');$('mode').hidden=!config.model;
-    cloud=!!config.voice;
-    if(cloud){
-      $('audioMode').hidden=false;$('audioMode').value='deepgram';
-      set('engine','Local · Deepgram available');
-      set('privacy','Deepgram mode sends spoken turns and English replies to Deepgram. Usage may be billed.');
-    }
-  }catch{}
+  try{config=await api('config')}catch{}
 }
+cloud=!!config.voice;
+$('dgOption').disabled=!cloud;
+$('inOption').disabled=!cloud||!config.sarvam;
+$('aiOption').disabled=!config.model;
+if(!cloud)set('dgOption','Deepgram · local only');
+if(!cloud||!config.sarvam)set('inOption',cloud?'Sarvam · key required':'Sarvam · local only');
+if(!config.model)set('aiOption',portable?'Groq · local only':'Groq · key required');
+else if(!config.cascade)set('aiOption','Groq classifier');
+if(cloud){
+  $('audioMode').value='deepgram';
+  if(config.model&&config.cascade)$('mode').value='groq';
+  set('engine','Local voice desk');
+}
+voiceList();
 await reset();
 
 </script></body></html>

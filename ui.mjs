@@ -14,14 +14,35 @@ let s, busy=false, sound=false, played=0, ledger=new Map();
 let auto=false, nextListen, listenDeadline=0, idleTimer, retries=0, interruptions=0;
 let phrase=null, listening=null, mic=null, request=null, speechTimer, captureTimer, finalTimer;
 let cloud=false, boot=0, lastOutput='', endedAt=0;
-const useCloud=()=>cloud&&$('audioMode').value==='deepgram';
+let config={},stats={};
+const useCloud=()=>cloud&&$('audioMode').value!=='browser';
+const indianVoice=()=>useCloud()&&$('audioMode').value==='sarvam';
+const cloudOutput=()=>useCloud()&&(indianVoice()||!hi());
+function pipeline(){
+  const ai=$('mode').value==='groq';
+  const asr=useCloud()?'Deepgram Nova-3':'Browser recognition';
+  const brain=ai?(config.cascade?'Groq + knowledge + memory':'Groq classifier'):'Local rules';
+  const out=indianVoice()?'Sarvam Bulbul':cloudOutput()?'Deepgram Aura-2':'Browser voice';
+  set('route',[asr,brain,out].join(' → '));
+  set('timings',Object.entries(stats).map(([k,v])=>k+' '+v+' ms').join(' · '));
+  set('setup',portable?'Browser demo. Run the local voice desk for cloud providers.':!cloud?'Cloud voices need the local voice launcher.':!config.sarvam?'For Indian voices, add SARVAM_API_KEY to the project .env and refresh.':indianVoice()?'Simran supports English and Hindi. Change the voice under Voice settings.':'Select Sarvam India for Indian English or Hindi.');
+  $('fullDesk').hidden=portable||cloud||location.port!=='4178';
+  set('privacy',portable?'Session in memory':['Local transcript',ai?'Groq receives conversation context':'',useCloud()?'Deepgram receives speech':'',cloudOutput()?(indianVoice()?'Sarvam':'Deepgram')+' receives replies':'',ai||useCloud()?'Usage may be billed':''].filter(Boolean).join(' · '));
+}
 const hi=()=>$('lang').value==='hi';
 const note=(t,bad=false)=>{set('note',t);$('note').className=bad?'bad':''};
 const latest=()=>s.events.filter(e=>e.kind==='agent').at(-1).text;
 const available=()=>synth?.getVoices?.()||[];
 function voiceList(){
   const old=$('voice').value;
-  $('voice').replaceChildren(new Option(useCloud()&&!hi()?'Deepgram · Andromeda':'Automatic',''));
+  pipeline();
+  if(cloudOutput()){
+    const names=indianVoice()?['Simran · English + Hindi',hi()?'Aparna · Hindi':'Simran · English']:['Andromeda','Thalia'];
+    $('voice').replaceChildren(new Option(names[0],''),new Option(names[1],'alternate'));
+    if(old==='alternate')$('voice').value=old;
+    return;
+  }
+  $('voice').replaceChildren(new Option('Automatic',''));
   const target=hi()?'hi':'en';
   const voices=available().filter(v=>v.lang.toLowerCase().startsWith(target));
   const rank=v=>(v.lang.toLowerCase().endsWith('in')?4:0)+(/natural|neural|premium|enhanced|google/i.test(v.name)?8:0)+(v.default?1:0);
@@ -99,15 +120,21 @@ function listenAgain(){
   if(!listening)listen();
 }
 async function audioPost(path,body,signal){
-  const url='/'+path+'?id='+encodeURIComponent(s.id)+'&version='+s.version;
+  const started=performance.now();
+  const url='/'+path+'?'+new URLSearchParams({id:s.id,version:s.version,engine:$('audioMode').value,voice:$('voice').value});
   const r=await fetch(url,{method:'POST',headers:{'X-Mira-Voice':'1','Content-Type':'application/octet-stream'},body,signal:AbortSignal.any([signal,AbortSignal.timeout(11500)])});
   if(!r.ok)throw Object.assign(Error('Speech service '+r.status),{status:r.status});
+  if(!signal.aborted){stats[path==='hear'?'ASR':'TTS']=Math.round(performance.now()-started);pipeline()}
   return r;
 }
-function providerError(e){
+function providerError(e,path='speak'){
+  const sarvam=path==='speak'&&indianVoice();
+  if([401,402,403,429].includes(e.status)){
+    if(sarvam){$('inOption').disabled=true;config.sarvam=false}
+    else {cloud=false;$('inOption').disabled=$('dgOption').disabled=true}
+  }
   $('audioMode').value='browser';
-  cloud=false;
-  stopCall('Voice service stopped ('+(e.status||'connection')+'). Browser voice selected. Resume when ready.');
+  stopCall((sarvam?'Sarvam':'Deepgram')+' stopped ('+(e.status||'connection')+'). Browser voice selected. Resume when ready.');
   voiceList();
 }
 function speak(){
@@ -127,7 +154,7 @@ function speak(){
   };
   controls();listenAgain();gate();
   speechTimer=setTimeout(failed,26000);
-  if(useCloud()&&!hi()&&!$('voice').value){
+  if(cloudOutput()){
     const controller=new AbortController();
     let audio,src;
     const release=()=>{if(src)URL.revokeObjectURL(src);src=null};
@@ -162,6 +189,9 @@ function suggestions(){
 }
 function render(){
   $('lang').value=s.lang;
+  if(s.mode==='local'&&$('mode').value==='groq'){
+    $('mode').value='rules';$('aiOption').disabled=true;set('aiOption','Groq · paused');
+  }
   voiceList();
   if(terminal(s)||s.events.filter(e=>e.kind==='intent').at(-1)?.text==='wait')pause();
   set('caseid','SA-'+s.id.slice(0,6).toUpperCase());
@@ -190,7 +220,7 @@ async function reset(){
   const prefs={lang:$('lang').value,fault:$('fault').value,mode:$('mode').value};
   try{
     s=portable?start(prefs):await api('start',prefs);
-    ledger.clear();interruptions=0;render();speak();
+    ledger.clear();interruptions=0;stats={};render();speak();
   }catch{note('Could not open a case. Check the local server and try New case.',true)}
   finally{busy=false;controls()}
 }
@@ -252,7 +282,7 @@ async function cloudInput(){
         }
         retries=0;
         await submit(result.text,'voice',result.confidence<.68?0:current.readback);
-      }catch(e){if(request===ctrl)providerError(e)}
+      }catch(e){if(request===ctrl)providerError(e,'hear')}
     };
     stream.getAudioTracks()[0].onended=()=>{if(mic===current)stopCall('Microphone disconnected.')};
     current.source.connect(current.node);current.node.connect(ctx.destination);
@@ -335,7 +365,7 @@ $('mic').onclick=()=>{
   const active=!!listening;quiet();if(active){note('Stopped listening.');return}
   sound=!!synth;listen();
 };
-$('audioMode').onchange=()=>{voiceList();controls();note(useCloud()?'Deepgram receives your spoken turns and English replies. Use fictional details.':'Browser speech mode selected.')};
+$('audioMode').onchange=()=>{quiet();stats={};$('voice').value='';voiceList();controls();note(useCloud()?'Press Start voice call. Use fictional details only.':'Browser speech mode selected.')};
 function modal(title,children){
   suspend();
   set('title',title);$('body').replaceChildren(...children);$('modal').showModal();
@@ -364,16 +394,21 @@ function suspend(){pause();quiet()}
 window.addEventListener('pagehide',suspend);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()});
 set('engine',portable?'Browser · Local':'Local server · SQLite');
-set('privacy',portable?'Session in memory':'Transcript stored in local SQLite');
 if(!portable){
-  try{
-    const config=await api('config');$('mode').hidden=!config.model;
-    cloud=!!config.voice;
-    if(cloud){
-      $('audioMode').hidden=false;$('audioMode').value='deepgram';
-      set('engine','Local · Deepgram available');
-      set('privacy','Deepgram mode sends spoken turns and English replies to Deepgram. Usage may be billed.');
-    }
-  }catch{}
+  try{config=await api('config')}catch{}
 }
+cloud=!!config.voice;
+$('dgOption').disabled=!cloud;
+$('inOption').disabled=!cloud||!config.sarvam;
+$('aiOption').disabled=!config.model;
+if(!cloud)set('dgOption','Deepgram · local only');
+if(!cloud||!config.sarvam)set('inOption',cloud?'Sarvam · key required':'Sarvam · local only');
+if(!config.model)set('aiOption',portable?'Groq · local only':'Groq · key required');
+else if(!config.cascade)set('aiOption','Groq classifier');
+if(cloud){
+  $('audioMode').value='deepgram';
+  if(config.model&&config.cascade)$('mode').value='groq';
+  set('engine','Local voice desk');
+}
+voiceList();
 await reset();

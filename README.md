@@ -20,22 +20,29 @@ The workflow is inspired by [how merchants handle non-delivery reports](https://
 
 | | Hosted demo | Local service |
 |---|---|---|
-| Voice | Browser speech recognition and synthesis | Browser or opt-in Deepgram speech mode |
-| Intent | Contextual date parsing and local FAQ retrieval | Local interpretation plus optional Groq C classifier |
+| Voice | Browser speech recognition and synthesis | Browser or Deepgram transcription with Deepgram, Sarvam or browser playback |
+| Intent | Contextual date parsing and local FAQ retrieval | Local interpretation plus optional Groq dialogue and case memory |
 | Courier | In-memory simulator | Loopback HTTP endpoints and SQLite |
 | Investigation | Per-case trace and JSON export | Also persists sessions and provides SQL counts at `/audit` |
-| Privacy | No application server. Browser speech services may process audio remotely. | Local transcript database. Groq mode sends the reply, phase, date and up to four recent dialogue messages to Groq. |
+| Privacy | No application server. Browser speech services may process audio remotely. | Local transcript database. Groq mode sends the reply, phase, date and selected delivery facts and up to eight recent dialogue messages to Groq. |
 
 Browser [speech recognition support varies](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition). Use a compatible Chrome installation, grant microphone access yourself and use fictional details. Voice availability depends on installed languages. Typed and suggested replies remain available. The browser mode reopens listening after brief silence or empty recognizer results, up to four consecutive restarts. Longer idle periods, hiding the tab or denying access pause the session. Browser voices and echo cancellation vary by device. Browser playback completion is a client signal, not proof the person heard the audio. This is a sandbox.
 
 ## Enhanced voice on localhost
 
-For English audio, configure a Deepgram API key in your server environment as `DEEPGRAM_API_KEY`. Run `node voice-local.mjs`, then open [the enhanced voice desk](http://127.0.0.1:4180) and press **Start voice call**. You can instead pass a private settings file as the first argument. The launcher reads only the Deepgram setting into the service. Never commit that file.
+Run `node voice-local.mjs` with `DEEPGRAM_API_KEY` and optionally `GROQ_API_KEY` in the environment, or supply a private settings file as the first argument for these two values. Open [the voice desk](http://127.0.0.1:4180) and choose **Start voice call**. The desk defaults to Deepgram and enables Groq when configured. Only use fictional details. Cloud services can incur charges.
 
-- This mode sends detected utterances to [Deepgram Nova-3](https://developers.deepgram.com/reference/speech-to-text/listen-pre-recorded) and uses [Aura-2 Andromeda](https://developers.deepgram.com/docs/tts-models) for English replies. Hindi mode uses multilingual transcription and browser speech synthesis. Usage can incur charges. Session transcripts are saved in a separate local SQLite database. Microphone audio is held in memory only by this app.
-- The browser requests echo cancellation and noise suppression. The [audio processor](mic-worklet.js) keeps 300 ms of pre-roll, detects sustained energy during playback and ends a segment after 760 ms of quiet. It is an adaptive energy detector, so a loud environment can trigger it. A headset reduces feedback. The server transcribes each complete segment. Speech over the read-back cannot approve the request.
-- There is a per-process limit of 60 new synthesis requests and 100 transcriptions. Synthesized replies are cached in memory. An authentication or rate-limit failure disables provider requests in the running process.
-- The browser-only public demo does not use the paid speech service. The Groq intent demo runs separately on port 4178.
+**Indian voice option** — Add `SARVAM_API_KEY` to the project’s ignored `.env` file or set it in the server environment. Refresh after editing the file. Choose **Sarvam India** before starting voice, then use **Voice settings → Replay last reply** to compare [Simran and Aparna](https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/voices). Sarvam receives Mira’s reply text. Deepgram still receives the microphone segments. Never put a key in client code or commit a settings file.
+
+### What happens during a turn
+
+1. The [audio processor](mic-worklet.js) keeps 300 ms of pre-roll, detects sustained energy during playback and ends a segment after 760 ms of quiet. The browser requests noise suppression and echo cancellation. A loud room can trigger the detector. Use a headset for interruptions.
+2. [Deepgram Nova-3](https://developers.deepgram.com/reference/speech-to-text/listen-pre-recorded) transcribes each complete segment. The desk shows elapsed request times. This is a turn-based cascade, with no token or partial-transcript streaming.
+3. After recipient confirmation, [Groq dialogue](dialogue.mjs) uses [delivery facts](knowledge.mjs), recent dialogue, the proposed day, prior choice and topic. For example, ask “For what?” and “Work for what reason?” Then ask “Why did delivery fail?” The first two refer to redelivery. The courier gave no cause for the earlier failure. When an answer fails the wording checks, Mira uses a local response. These checks are heuristic.
+4. The [decision policy](agent.mjs) controls dates, consent, tools and receipts. An interrupted date read-back cannot authorize a submission. The model can veto an ambiguous approval. The event trace distinguishes generated answers and local wording.
+5. Choose [Deepgram Aura-2](https://developers.deepgram.com/docs/tts-models) for English (Andromeda or Thalia), browser playback for Hindi, or [Sarvam Bulbul v4 Flash](https://docs.sarvam.ai/api-reference/text-to-speech/convert) for Indian English and Hindi. Audio is held in memory. Transcripts are stored locally in `mira-voice.sqlite`.
+
+Per process, the demo allows 60 uncached synthesis requests, 100 transcriptions and 60 Groq requests. Speech authentication or rate-limit failures suspend that provider. A Groq failure switches the conversation to local rules. Launching the server alone makes no provider calls.
 
 ## Local setup
 
@@ -47,7 +54,7 @@ node server.mjs
 
 Visit [127.0.0.1:4178](http://127.0.0.1:4178). Stop with Ctrl+C. The database is `secondattempt.sqlite`. Bind to loopback only. For the self-contained HTML build run `node pack.mjs` and open `SecondAttempt.html`.
 
-For optional model mode, set `GROQ_API_KEY` in the server environment before starting, then choose **Groq + local** before the first turn. The model can veto an interpretation or route to review. It cannot manufacture consent or a receipt. The demo caps inference at ten calls per server process and disables the model after a provider failure. Check your available quota first.
+For optional model mode, set `GROQ_API_KEY` in the server environment before starting, then choose **Groq + knowledge** before the first turn. The model can veto an interpretation or route to review. It cannot manufacture consent or a receipt. The demo caps inference at 60 calls per server process and disables the model after a provider failure. Check your available quota first.
 
 ## Prompt experiment
 
@@ -70,17 +77,19 @@ The initial version passed **8/30** deliberately difficult scripted conversation
 
 On [ten new paired text cases](context-results.json), prompt B matched 4/10 labels. Variant C added recent history, explicit date context and more possible labels. It matched 9/10. Three cases required labels unavailable to B. On the seven comparable labels B matched 4/7 and C matched 6/7. This compares two configurations, so the change cannot be attributed to history alone. Both classified “Can you do the other one after six?” as time alone. The application separately resolves the date before asking for approval. [Evaluation code](context-eval.mjs) uses 20 provider calls and requires a new output path.
 
-The hosted demo runs entirely in the browser apart from browser speech services. It does not call Groq. The local version can use C for side questions and to veto ambiguous approvals. Browser checks use simulated speech events. Real microphone, accent, noise and audio-quality testing remain open.
+The hosted demo runs entirely in the browser apart from browser speech services. It does not call Groq. The local runtime has since moved from the C classifier to structured answers using delivery facts and memory. The historical scores measure the earlier classifiers. Browser checks use simulated speech events. Real microphone, accent, noise and audio-quality testing remain open.
 
 ## Verification
 
 ```sh
 node test.mjs
 node audio-test.mjs
+node cascade-test.mjs
 node conversation-test.mjs
 node lab/check.mjs --trace
 ```
 
+- [Cascade tests](cascade-test.mjs) check clarification, memory, wording and simulated Sarvam requests without network providers. The separate optional live test `node cascade-probe.mjs` requires ffmpeg and uses up to four Deepgram synthesis requests, two transcriptions and eight Groq turns. It uses synthetic speech and makes no Sarvam requests.
 - [API and decision tests](test.mjs) exercise all five courier modes, stale and simultaneous confirmations, missing playback evidence, a model outage and invalid receipts.
 - [Policy lab](lab/check.mjs) independently replays 19 pre-labelled scenarios. The SQLite checks detect five deliberately unsupported statements and count distinct calls despite duplicates. Open [the standalone review](REVIEW.html) locally to inspect them.
 - [Optional browser test](browser-test.cjs) requires Playwright and Chromium already available. Run the server with `node server.mjs --memory`, then run `node browser-test.cjs` separately. It targets localhost only. Run `node voice-events.cjs` to simulate recognition and playback callbacks, interrupt a read-back and inject its late completion. No actual microphone is used. Alternatively, run `node local-check.cjs` to start an isolated in-memory test service and run all browser suites. The audio test supplies generated tones to an actual AudioWorklet and mocks the transcription and playback endpoints. No human speech quality score is claimed. With an explicitly configured key and ffmpeg, `node speech-probe.mjs` makes up to three billed English synthesis and transcription pairs.
@@ -88,6 +97,6 @@ node lab/check.mjs --trace
 
 ## Design boundaries
 
-[Decision policy](agent.mjs) → [optional classifier](model.mjs) → [courier and storage](server.mjs) → [event trace](ui.mjs). Only an explicit approval of the current proposal permits a write. The case and revision form the idempotency key. A matched receipt must precede an acceptance claim. The inferred intent and tool events are visible separately.
+[Decision policy](agent.mjs) → [optional dialogue model](dialogue.mjs) → [courier and storage](server.mjs) → [event trace](ui.mjs). Only an explicit approval of the current proposal permits a write. The case and revision form the idempotency key. A matched receipt must precede an acceptance claim. The inferred intent and tool events are visible separately.
 
 The system uses browser audio with optional hands-free turns, a fixed scenario clock in December 2026 and a simulated merchant workflow. It has no production identity verification, live telephony, external courier integration or guaranteed cross-process recovery. The next evaluation would use consented human calls, including noisy Hindi speech, separately scoring date accuracy, interruptions and unsupported acceptance.
