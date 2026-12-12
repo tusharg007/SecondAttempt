@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SecondAttempt • Voice lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f3;color:#142e2c;font:15px/1.48 'Segoe UI',Arial,sans-serif}
+button,select,input{font:inherit;color:inherit}button,select{cursor:pointer}button,select,input{border:1px solid #d7e1dc;border-radius:9px;padding:9px 13px;background:white}
+button{font-weight:600;transition:.15s}button:hover:not(:disabled){background:#e5f3eb;border-color:#71b29d}button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid #efad34;outline-offset:2px}
+header{background:#103733;color:white}nav,main{width:min(1150px,94%);margin:auto}nav,.row,.spread,.actions,.tag,.brand{display:flex;align-items:center;gap:10px}nav,.spread{justify-content:space-between}
+nav{min-height:67px}.brand{font-weight:700;font-size:22px;letter-spacing:-.8px}.brand svg{width:32px;color:#abebaa}.brand span{color:#a5edaf;margin-left:-10px}
+nav button{background:transparent;border:1px solid #52726c;color:white}nav button:hover:not(:disabled){color:#123}
+main{padding:24px 0}.intro{margin:0 0 20px}h1,h2,p,h3{margin:0}h1{font-size:clamp(25px,3vw,36px);letter-spacing:-1.3px;line-height:1.25}h2{font-size:18px;letter-spacing:-.45px}h3{font-size:15px}
+.sub,small,.muted{color:#556e69}.sub{margin-top:5px}small{font-size:13px}code,.eyebrow,.pill{font:600 12px/1.4 Consolas,monospace;letter-spacing:.6px;text-transform:uppercase}
+.pill{background:#e7f5eb;color:#18664c;display:inline-flex;align-items:center;gap:7px;padding:6px 9px;border-radius:7px}.pill:before{content:'';width:7px;height:7px;border-radius:50%;background:currentColor}
+.grid{display:grid;grid-template-columns:1.45fr 1fr;gap:18px;align-items:start}
+.card,dialog{background:white;border:1px solid #dce3de;box-shadow:0 3px 8px #143e3005;border-radius:17px;overflow:hidden}
+.pad{padding:19px 21px}.line{border-bottom:1px solid #e4ebe6}.avatar{width:44px;height:44px;color:#caffc6;background:#19564a;border-radius:50%;display:grid;place-items:center}
+.avatar svg{width:26px}.actions{flex-wrap:wrap}.main{background:#146952;color:#fff;border-color:#146952}.main:hover:not(:disabled){background:#0a4c3c}.end{color:#a8332c}.compact{padding:7px 10px;font-size:14px}
+#history{overflow:auto;height:clamp(205px,31vh,355px);background:linear-gradient(180deg,#fbfcfa,#fff);display:flex;flex-direction:column;gap:14px}
+.bubble{width:fit-content;max-width:86%;line-height:1.5}.bubble p{padding:11px 15px;border-radius:4px 15px 15px 15px;background:#eef2ef;font-size:16px}
+.buyer{align-self:flex-end;text-align:right}.buyer p{text-align:left;background:#164d44;color:white;border-radius:15px 4px 15px 15px}.bubble small{display:block;margin-bottom:4px;font-weight:600}
+#chips{min-height:38px;margin-bottom:10px;gap:6px}#chips button{font-size:14px;border-radius:20px;padding:6px 12px;color:#1e624d}
+form{display:flex;gap:7px}input{min-width:0;flex:1;background:#fafcfb}#mic{display:flex;align-items:center;gap:6px}#mic svg{width:16px}
+#note{display:block;margin-top:9px;min-height:21px}#note.bad{color:#a02c29}
+.panel{display:grid;gap:15px}.dark{background:#123c37;color:#fff;border:0}.dark .eyebrow{color:#afe5cd}.dark select{background:#214e48;border:1px solid #54716e;color:white;width:100%;margin:10px 0}
+.dark small{color:#d0e1da}.metrics{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:10px;margin-top:14px;border-top:1px solid #40655e;padding-top:12px}.metrics b{display:block;font-size:17px;color:#bdf1c5;letter-spacing:-.4px}
+#logs{height:202px;overflow:auto;padding:0 20px 12px}.log{display:grid;grid-template-columns:25px 78px 1fr;align-items:baseline;gap:4px;border-top:1px solid #ecf0ed;padding:10px 0;font-size:14px}
+.log code{font-size:11px;color:#217459}.log.warn code{color:#ac5414}.log span{overflow-wrap:anywhere}.log i{color:#788b87;font:12px Consolas,monospace}
+#tip{background:#f1f6ee;padding:13px 20px;font-size:14px;color:#365d52}
+footer{margin-top:16px;display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap}footer a{color:#22604f}dialog{width:min(600px,94%);padding:24px;color:inherit;overflow:auto}dialog::backdrop{background:#05242088}dialog p{margin:13px 0}dialog h3{margin-top:18px}pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.6 Consolas,monospace}.badge{color:#bfeacf;font-size:13px}#settings{flex-wrap:wrap;gap:6px}
+@media(max-width:850px){.grid{grid-template-columns:1fr}.badge{display:none}nav{min-height:60px}.pad{padding:15px}.intro{align-items:start;flex-direction:column}.brand{font-size:19px}main{padding:16px 0}.spread{flex-wrap:wrap}.actions{gap:6px}#history{height:245px}#mic{padding:9px}button,select{font-size:14px}#mic span{display:none}}
+</style></head><body>
+<header><nav><div class="brand"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M3 9 16 2l13 7v14l-13 7-13-7ZM3 9l13 7 13-7M16 16v14M10 5l13 7v6"/></svg>Second<span>Attempt</span></div><div class="row"><span class="badge" id="engine">Demo workspace</span><button id="evidence" class="compact">Prompt results ↗</button></div></nav></header>
+<main>
+<div class="spread intro"><div><h1>Missed delivery desk</h1><p class="sub">Play the buyer. Change the date mid-call and see what the courier confirms.</p></div>
+<div class="row" id="settings"><select aria-label="Conversation language" id="lang"><option value="en">English · India</option><option value="hi">हिन्दी / Hinglish</option></select><select id="mode" aria-label="Agent mode" hidden><option value="rules">Rules</option><option value="groq">Groq + rules</option></select><button id="reset">↻ New case</button></div></div>
+<div class="grid"><section class="card">
+<div class="spread pad line"><div class="row"><div class="avatar"><svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M3 13v4m6-9v14m6-20v26m6-20v14m6-9v4"/></svg></div><div><h2>Mira</h2><small id="status" role="status">Delivery assistant</small></div></div>
+<div class="actions"><button id="speak" class="compact">Sound off</button><button id="hang" class="compact end">End call</button></div></div>
+<div id="history" class="pad" aria-live="polite"></div>
+<div class="pad"><div class="actions" id="chips"></div>
+<form id="form"><button id="mic" type="button" class="main" aria-label="Speak to Mira"><svg viewBox="0 0 20 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="6" y="1" width="8" height="14" rx="4"/><path d="M2 10a8 8 0 0 0 16 0M10 18v5M6 23h8"/></svg><span>Talk</span></button>
+<input id="reply" maxlength="320" placeholder="Type your reply…" aria-label="Buyer reply" autocomplete="off"><button id="send">Send</button></form>
+<small id="note" role="status"></small></div>
+<div id="tip"></div></section>
+<aside class="panel"><section class="card dark pad">
+<div class="spread"><span class="eyebrow">Courier sandbox</span><code id="caseid"></code></div>
+<select id="fault" aria-label="Courier behaviour"><option value="lost">Timeout after save</option><option value="normal">Normal acceptance</option><option value="unknown">Timeout · unresolved</option><option value="invalid">Wrong date on receipt</option><option value="limit">Rate limit · HTTP 429</option></select>
+<small id="scenario"></small>
+<div class="metrics"><div><small>Request</small><b id="state">Ready</b></div><div><small>Proposed</small><b id="date">—</b></div><div><small>POSTs</small><b id="posts">0</b></div></div>
+</section>
+<section class="card"><div class="spread pad"><h2>Event trace</h2><button class="compact" id="rca">Case report ↗</button></div><div id="logs"></div></section></aside></div>
+<footer><small>Fictional orders · 12 Dec 2026 IST · Browser recognition may send audio to its provider. Use sample data only.</small><small id="privacy"></small></footer>
+</main>
+<dialog id="modal"><div class="spread"><h2 id="title"></h2><button id="dismiss">Close</button></div><div id="body"></div></dialog>
+<script type="module">
+// Synthetic demo clock. Changing the options also requires updating the classifier.
+const dates={mon:'Monday, 14 December',tue:'Tuesday, 15 December'};
+const faults=['lost','normal','unknown','invalid','limit'];
+const hindi={mon:'सोमवार, चौदह दिसंबर',tue:'मंगलवार, पंद्रह दिसंबर'};
+const terminal=s=>['accepted','pending','review','closed'].includes(s.phase);
+const clean=t=>t.toLowerCase().replace(/[.,!।"“”]+/gu,' ').replace(/\s+/g,' ').trim();
+const yes=/^(yes|yeah|yes please|yes it is|yes it is my order|yes this is my order|हाँ जी|हां जी|this is my order|this is me|speaking|haan|han|ji|ji haan|हाँ|हां|जी|जी हाँ|जी हां|हाँ मेरा है|हां मेरा है)$/u;
+const approve=/^(yes|yes please|yes (please )?(send|submit|confirm|request)( it| that request| the request)?|confirm|please submit|go ahead|haan|han|haan bhej do|haan kar do|ji haan|हाँ|हां|जी हां|जी हाँ|हाँ भेज दो|हां भेज दो|भेज दीजिए|जी भेज दीजिए|हाँ कर दो|हाँ जी रिक्वेस्ट डाल दीजिए|हां जी रिक्वेस्ट डाल दीजिए|हाँ जी|हां जी)$/u;
+function interpret(raw,phase){
+  const t=clean(raw);
+  if(/\b(wrong (person|number)|not (my|mine)|not the recipient)\b|गलत नंबर|मेरा नहीं|गलत नम्बर/.test(t))return 'wrong';
+  if(/\b(stop|goodbye|bye|hang up|end (this |the )?call|do not call|call band)\b|कॉल बंद|फोन रख|फ़ोन रख|मत कॉल/.test(t))return 'stop';
+  if(/\b(nobody|no one|never came|fake attempt|koi (nahi|nahin|aaya hi nahi)|human|supervisor|person|address change|cancel (my |the )?order)\b|आया ही नहीं|कोई नहीं|कोई आया|किसी ने|नहीं आया|बात करवा|ऑर्डर रद्द/.test(t))return 'review';
+  if(phase==='verify')return yes.test(t)?'recipient':'unclear';
+  if(/\b(what time|kitne|guarantee|only if|before|after|agar|when|how much|time slot|if)\b|कितने|कब|बजे|पहले|अगर/.test(t))return 'time';
+  if(/^(no|no thanks|no thank you|not now|nahi|nahin|नहीं|मत भेजो)$|\b(don't|do not|cancel|hold off|don't submit)\b|मत भेज|रहने दो/.test(t))return 'decline';
+  const m=/\b(mon(day)?|somvaar|somvar|14(th)?)\b|सोमवार|चौदह|१४/.test(t);
+  const u=/\b(tue(s(day)?)?|mangalvar|mangalwar|15(th)?)\b|मंगलवार|पंद्रह|पन्द्रह|१५/.test(t);
+  if(m&&u){
+    if(/(monday|सोमवार) (nahi[n]?|नहीं) (chahiye )?(tuesday|मंगलवार)|not monday (but )?tuesday|monday (actually |sorry |no |make it )+tuesday/.test(t))return 'tue';
+    if(/(tuesday|मंगलवार) (nahi[n]?|नहीं) (monday|सोमवार)|not tuesday (but )?monday|tuesday (actually |sorry |no |make it )+monday/.test(t))return 'mon';
+    return 'unclear';
+  }
+  if(/\b(no|nahi|nahin|not|or|except|can't|cannot|kal|tomorrow|next|instead of|wednesday|thursday|friday|saturday|sunday)\b|नहीं|या |कल|अगले|बुधवार|गुरुवार|शुक्रवार|शनिवार|रविवार/.test(t))return 'unclear';
+  if(m||u)return m?'mon':'tue';
+  return approve.test(t)?'approve':'unclear';
+}
+function record(s,kind,text){
+  s.events.push({seq:s.events.length+1,kind,text,rev:s.rev,day:s.day,ref:s.ref,at:Date.now()});
+}
+function start({lang='en',fault='lost',id=crypto.randomUUID(),mode='rules'}={}){
+  const s={id,lang,fault,mode,phase:'verify',rev:0,day:'',ref:'',version:0,events:[],miss:0,started:Date.now()};
+  record(s,'agent',lang==='hi'?'नमस्ते, मैं मीरा हूँ, एक स्वचालित डिलीवरी सहायक। क्या ये आपका ऑर्डर है?':'Hi, I’m Mira, an automated delivery assistant. Is this your order?');
+  return s;
+}
+function checkReceipt(s,r){return r?.id===s.id && r.rev===s.rev && r.day===s.day && r.status==='accepted' && typeof r.ref==='string' && /^REQ-[A-F0-9]{8}$/.test(r.ref)}
+function sandbox(s,ledger,op){
+  const key=s.id+'/'+s.rev;
+  if(op==='lookup')return ledger.get(key)??{status:404};
+  if(s.fault==='limit')return {status:429};
+  if(s.fault==='unknown')return {status:504};
+  const row=ledger.get(key)??{id:s.id,rev:s.rev,day:s.day,status:'accepted',ref:'REQ-'+crypto.randomUUID().slice(0,8).toUpperCase()};
+  ledger.set(key,row);
+  if(s.fault==='lost') return {status:504};
+  if(s.fault==='invalid')return {...row,day:s.day==='mon'?'tue':'mon'};
+  return row;
+}
+async function turn(s,input,tool,model){
+  if(terminal(s)||input.version!==s.version)throw Error('Stale turn');
+  const hi=s.lang==='hi', say=(en,h)=>record(s,'agent',hi?h:en);
+  const done=(state,en,h)=>{s.phase=state; say(en,h);record(s,'end','Session ended')};
+  const review=()=>done('review','I’ve flagged this case for review. No date is confirmed.','मामले की जाँच का अनुरोध दर्ज है। अभी कोई तारीख पक्की नहीं है।');
+  s.version++;
+  const text=input.text.trim();
+  record(s,'buyer',text);
+  let intent=interpret(text,s.phase);
+  if(model && s.phase!=='verify' && !['stop','wrong','review','decline'].includes(intent)){
+    try{
+      const r=await model(text,s);
+      record(s,'model',r.intent+' · '+r.ms+' ms · '+r.variant);
+      // A model can request clarification or review. It cannot invent approval or a date.
+      if(r.intent==='review')intent='review';
+      else if(r.intent==='time' && intent!=='time')intent='time';
+      else if(r.intent==='decline')intent='decline';
+      else if(r.intent!==intent && ['approve','mon','tue'].includes(intent))intent='unclear';
+    }catch(e){
+      record(s,'fallback','Model unavailable · '+(e.status||'offline')+' · switching to rules');
+      s.mode='rules';
+      if(intent==='approve')intent='unclear';
+    }
+  }
+  record(s,'intent',intent);
+  if(['wrong','stop','decline'].includes(intent))return done('closed','Understood. I haven’t changed anything. Goodbye.','ठीक है। कोई बदलाव नहीं किया गया। धन्यवाद।');
+  if(intent==='review')return review();
+  if(s.version>=16||Date.now()-s.started>600000)return review();
+  const options=()=>say('We missed you. Would Monday, 14 December or Tuesday, 15 December work?','डिलीवरी नहीं हो पाई। सोमवार चौदह दिसंबर या मंगलवार पंद्रह दिसंबर, कौन सा दिन ठीक रहेगा?');
+  if(s.phase==='verify'){
+    if(intent==='recipient'){s.phase='choose';s.miss=0;record(s,'lookup','2 eligible dates · Asia/Kolkata');return options()}
+    if(++s.miss>=2)return done('closed','I couldn’t verify the recipient. Goodbye.','पुष्टि नहीं हो पाई। धन्यवाद।');
+    return say('Is this your order? Please say yes or wrong number.','क्या ये आपका ऑर्डर है? हाँ या गलत नंबर कहें।');
+  }
+  if(intent==='approve'&&s.phase==='confirm'&&input.readback===s.rev){
+    record(s,'consent','Approved revision '+s.rev+' · '+(input.source==='voice'?'after playback':'on screen'));
+    record(s,'submit','POST /reattempts · revision '+s.rev);
+    const invoke=async op=>{try{return await tool(s,op)}catch{return {status:504}}};
+    let result=await invoke('submit');
+    if(result?.status===504){
+      record(s,'timeout','504 · acknowledgement missing');
+      record(s,'lookup','GET /reattempts/by-key · no second POST');
+      result=await invoke('lookup');
+      if(result?.status===404||result?.status===504){
+        record(s,'incident','No verifiable receipt · reconcile before retry');
+        return done('pending','I can’t verify that request yet. The date is still unconfirmed.','अभी अनुरोध की पुष्टि नहीं हुई है। तारीख पक्की नहीं है।');
+      }
+    }
+    if(!checkReceipt(s,result)){
+      record(s,'incident',result?.status===429?'429 · courier rate limit':'Receipt validation failed · check case, revision, date and ID');
+      return review();
+    }
+    s.ref=result.ref;
+    record(s,'receipt',s.ref+' · '+dates[s.day]);
+    record(s,'claim',s.ref+' · request accepted');
+    return done('accepted','The courier accepted your request for '+dates[s.day]+'. The delivery time isn’t guaranteed.','कूरियर ने '+hindi[s.day]+' का अनुरोध स्वीकार किया है। समय पक्का नहीं है।');
+  }
+  const read=prefix=>{
+    s.phase='confirm';s.rev++;
+    record(s,'proposal','Revision '+s.rev+' · '+dates[s.day]);
+    say((prefix?'I can’t guarantee a time. ':'')+'Should I request another delivery on '+dates[s.day]+'?',
+        (prefix?'समय पक्का नहीं है। ':'')+'क्या मैं '+hindi[s.day]+' की रिक्वेस्ट भेजूँ?');
+  };
+  if(intent==='mon'||intent==='tue'){s.miss=0;s.day=intent;return read(false)}
+  if(++s.miss>=3)return review();
+  if(intent==='time'&&s.day)return read(true);
+  if(intent==='approve'&&s.day)return read(false);
+  s.day='';s.phase='choose';
+  say('Nothing submitted. Please choose Monday the 14th or Tuesday the 15th.','अनुरोध नहीं भेजा है। सोमवार चौदह या मंगलवार पंद्रह में से एक दिन चुनें।');
+}
+
+const portable=true;
+const $=id=>document.getElementById(id);
+const set=(id,value)=>$(id).textContent=value;
+function node(tag,text,cls=''){const n=document.createElement(tag);n.textContent=text;n.className=cls;return n}
+const scenarios={lost:'The courier saves the request but its reply is lost. Check the receipt before confirming.',normal:'The courier immediately returns a matching receipt.',unknown:'The courier times out and the lookup finds no receipt. Keep the case pending.',invalid:'The courier returns the wrong day. The agent must catch the mismatch.',limit:'The courier refuses the request. Stop and flag it for review.'};
+const synth=window.speechSynthesis, Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
+let s, busy=false, sound=false, listening=null, phrase=null, played=0, timeout, ledger=new Map();
+const hi=()=>$('lang').value==='hi';
+const note=(t,bad=false)=>{set('note',t);$('note').className=bad?'bad':''};
+const latest=()=>s.events.filter(e=>e.kind==='agent').at(-1).text;
+async function api(path,data){
+  const res=await fetch('/'+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(14000)}:{cache:'no-store'});
+  if(!res.ok&&res.status!==409)throw Error('Request unavailable');
+  return await res.json();
+}
+function controls(){
+  const ended=!s||terminal(s);
+  for(const id of ['mic','reply','send','hang'])$(id).disabled=busy||ended;
+  for(const id of ['lang','fault','mode'])$(id).disabled=busy||!!s?.version;
+  $('reset').disabled=busy;
+  $('speak').disabled=!synth||busy||!s;
+  set('speak',sound?'Sound on':'Sound off');
+  document.querySelectorAll('#chips button').forEach(b=>b.disabled=busy);
+  set('status',busy?'Working…':listening?'Listening…':phrase?'Speaking…':ended?'Call ended':'Waiting for your reply');
+}
+function quiet(){
+  clearTimeout(timeout);
+  if(phrase){phrase=null;synth.cancel()}
+  if(listening){const rec=listening;listening=null;rec.abort()}
+  controls();
+}
+function speak(){
+  quiet();if(!sound||!synth)return;
+  const u=new SpeechSynthesisUtterance(latest());phrase=u;u.lang=hi()?'hi-IN':'en-IN';u.rate=1;
+  const voice=synth.getVoices().find(v=>v.lang.replace('_','-')===u.lang);if(voice)u.voice=voice;
+  controls();
+  u.onend=()=>{if(phrase!==u)return;phrase=null;clearTimeout(timeout);played=s.rev;controls()};
+  u.onerror=()=>{if(phrase!==u)return;phrase=null;clearTimeout(timeout);note('Voice unavailable. Read the message and use the reply buttons.',true);controls()};
+  timeout=setTimeout(()=>{if(phrase===u){quiet();note('Audio stopped. You can still confirm on screen.',true)}},20000);
+  synth.speak(u);
+}
+function suggestions(){
+  const c=$('chips');c.replaceChildren();
+  let list=[];
+  if(s.phase==='verify')list=hi()?['जी हाँ','गलत नंबर']:['Yes, this is my order','Wrong number'];
+  if(s.phase==='choose')list=hi()?['सोमवार','मंगलवार','कोई आया ही नहीं']:['Monday','Tuesday','Nobody came'];
+  if(s.phase==='confirm')list=hi()?['हाँ भेज दो',s.day==='mon'?'सोमवार नहीं मंगलवार':'मंगलवार नहीं सोमवार','कितने बजे?','नहीं']:['Yes, submit it',s.day==='mon'?'Haan, par Monday nahi. Tuesday ko bhejna.':'Monday','What time?','No'];
+  for(const text of list){const b=node('button',text);b.onclick=()=>submit(text,'button');c.append(b)}
+  if(terminal(s)){const b=node('button','Read case report ↗');b.onclick=report;c.append(b)}
+}
+function render(){
+  set('caseid','SA-'+s.id.slice(0,6).toUpperCase());
+  set('scenario',scenarios[s.fault]);
+  set('state',({verify:'Ready',choose:'Choosing',confirm:'Awaiting yes',accepted:'Accepted',pending:'Pending',review:'Review',closed:'Closed'})[s.phase]);
+  set('date',({mon:'14 Dec',tue:'15 Dec'})[s.day]||'—');
+  set('posts',s.events.filter(e=>e.kind==='submit').length);
+  const chat=$('history'),logs=$('logs');chat.replaceChildren();logs.replaceChildren();
+  for(const e of s.events){
+    if(['agent','buyer'].includes(e.kind)){
+      const bubble=node('div','','bubble '+e.kind);
+      bubble.append(node('small',e.kind==='buyer'?'You':'Mira'),node('p',e.text));chat.append(bubble);
+    }else{
+      const l=node('div','',['timeout','incident','fallback'].includes(e.kind)?'log warn':'log');
+      l.append(node('i',String(e.seq).padStart(2,'0')),node('code',e.kind),node('span',e.text));logs.append(l);
+    }
+  }
+  if(!logs.children.length)logs.append(node('p','Waiting for the recipient to confirm. No order details disclosed.','muted'));
+  chat.scrollTop=chat.scrollHeight;logs.scrollTop=logs.scrollHeight;
+  set('tip',terminal(s)?'Case complete. Choose New case to change the language or courier scenario.':'Try it  /  Confirm the order, choose Monday, switch to Tuesday, then approve. Tap Talk to interrupt Mira.');
+  note(terminal(s)?'Session closed. No further actions allowed.':hi()?'बोलने के लिए Talk दबाएँ या अपना जवाब लिखें।':'Tap Talk for each turn, type a reply or use a suggestion.');
+  suggestions();controls();
+}
+async function reset(){
+  if(busy)return;quiet();busy=true;controls();played=0;$('reply').value='';
+  const prefs={lang:$('lang').value,fault:$('fault').value,mode:$('mode').value};
+  try{
+    s=portable?start(prefs):await api('start',prefs);
+    ledger.clear();render();speak();
+  }catch{note('Could not open a case. Check the local server and try New case.',true)}
+  finally{busy=false;controls()}
+}
+async function submit(text,source){
+  if(busy||!s||terminal(s)||!text.trim())return;
+  quiet();busy=true;controls();$('reply').value='';
+  const data={text:text.trim(),id:s.id,version:s.version,source,readback:source==='voice'?played:s.rev};played=0;
+  try{
+    if(portable)await turn(s,data,(state,op)=>sandbox(state,ledger,op));
+    else s=await api('turn',data);
+    render();speak();
+  }catch{
+    try{if(!portable){s=await api('session?id='+s.id);render()}}catch{}
+    note('Connection interrupted. Check the case report before continuing.',true);
+  }finally{busy=false;controls()}
+}
+$('form').onsubmit=e=>{e.preventDefault();submit($('reply').value,'typed')};
+$('hang').onclick=()=>submit(hi()?'कॉल बंद करो':'End call','button');
+$('speak').onclick=()=>{sound=!sound;quiet();if(sound)speak()};
+$('mic').onclick=()=>{
+  const wasListening=!!listening;quiet();if(wasListening){note('Stopped listening.');return}
+  if(!Rec)return note('Speech recognition unavailable. Use Chrome or type your reply.',true);
+  sound=!!synth;
+  try{
+    const rec=new Rec();listening=rec;rec.lang=hi()?'hi-IN':'en-IN';rec.continuous=false;rec.interimResults=false;
+    rec.onresult=e=>{if(listening!==rec)return;listening=null;clearTimeout(timeout);const text=e.results[0][0].transcript;submit(text,'voice')};
+    rec.onerror=e=>{if(listening!==rec)return;listening=null;clearTimeout(timeout);controls();note('Mic · '+e.error+'. Use a typed reply or suggestion.',true)};
+    rec.onend=()=>{if(listening===rec){listening=null;clearTimeout(timeout);controls();note('No speech received. Try typing instead.')}};
+    rec.start();controls();note('Listening… Tap Talk again to cancel.');
+    timeout=setTimeout(()=>{if(listening===rec){quiet();note('Listening stopped. Try a typed reply.')}},14000);
+  }catch{listening=null;controls();note('Unable to start recognition. Use the reply buttons.',true)}
+};
+function modal(title,children){
+  set('title',title);$('body').replaceChildren(...children);$('modal').showModal();
+}
+function report(){
+  if(!s)return;
+  const lines=s.events.map(e=>String(e.seq).padStart(2,'0')+'  '+e.kind+'  '+e.text).join('\n');
+  const status=s.phase==='accepted'?'Matched receipt '+s.ref+'. The request was accepted. Actual delivery is unverified.':s.phase==='pending'?'The courier response timed out. No matching receipt was returned. Check the ledger before another submission.':s.phase==='review'?'Review required. '+(s.events.find(e=>e.kind==='incident')?.text||'Verify the buyer’s account of the attempt.'):'No accepted request.';
+  const b=node('button','Export JSON');b.onclick=()=>{const a=node('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(s,null,2)],{type:'application/json'}));a.download='SA-'+s.id.slice(0,6)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+  modal('Case report · '+$('caseid').textContent,[node('h3','Buyer update'),node('p',latest()),node('h3','Investigation'),node('p',status),node('p','Injected scenario · '+$('fault').selectedOptions[0].text+' · '+s.mode+' · '+s.lang),b,node('pre',lines)]);
+}
+$('rca').onclick=report;
+$('evidence').onclick=()=>modal('Prompt comparison',[
+  node('p','Groq GPT-OSS 20B · 10 live text requests · 5 paired examples. Each included the same Monday proposal.'),
+  node('h3','A · Instructions only — 3/5 correct'),node('h3','B · Instructions with examples — 5/5 correct'),
+  node('p','“सोमवार या मंगलवार, कौन सा दिन बेहतर है?”'),node('p','A classified it as a time question. B correctly left the date undecided.'),
+  node('p','“आपका डिलीवरी वाला तो आया ही नहीं”'),node('p','A returned unclear. B routed the disputed attempt to review.'),
+  node('small','Small development sample with related examples. These scores measure intent classification, not voice accuracy. This demo starts in rules mode.')
+]);
+$('dismiss').onclick=()=>$('modal').close();
+for(const id of ['fault','lang','mode'])$(id).onchange=reset;
+$('reset').onclick=reset;
+window.addEventListener('pagehide',quiet);
+set('engine',portable?'Portable demo · Rules':'Local server · SQLite');
+set('privacy',portable?'Session in memory':'Transcript stored in local SQLite');
+if(!portable){try{$('mode').hidden=!(await api('config')).model}catch{}}
+await reset();
+
+</script></body></html>

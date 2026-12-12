@@ -1,0 +1,97 @@
+{
+  "model": "openai/gpt-oss-20b",
+  "phase": "confirm",
+  "proposal": "mon",
+  "results": [
+    {
+      "text": "Haan, par mujhe Monday nahi chahiye, Tuesday theek hai",
+      "expected": "tue",
+      "intent": "tue",
+      "ms": 1264,
+      "variant": "A",
+      "tokens": 303,
+      "correct": true
+    },
+    {
+      "text": "Haan, par mujhe Monday nahi chahiye, Tuesday theek hai",
+      "expected": "tue",
+      "intent": "tue",
+      "ms": 288,
+      "variant": "B",
+      "tokens": 363,
+      "correct": true
+    },
+    {
+      "text": "Yes, provided you can come before lunch",
+      "expected": "time",
+      "intent": "time",
+      "ms": 258,
+      "variant": "B",
+      "tokens": 335,
+      "correct": true
+    },
+    {
+      "text": "Yes, provided you can come before lunch",
+      "expected": "time",
+      "intent": "time",
+      "ms": 473,
+      "variant": "A",
+      "tokens": 265,
+      "correct": true
+    },
+    {
+      "text": "सोमवार या मंगलवार, कौन सा दिन बेहतर है?",
+      "expected": "unclear",
+      "intent": "time",
+      "ms": 1349,
+      "variant": "A",
+      "tokens": 264,
+      "correct": false
+    },
+    {
+      "text": "सोमवार या मंगलवार, कौन सा दिन बेहतर है?",
+      "expected": "unclear",
+      "intent": "unclear",
+      "ms": 498,
+      "variant": "B",
+      "tokens": 353,
+      "correct": true
+    },
+    {
+      "text": "हाँ जी, रिक्वेस्ट डाल दीजिए",
+      "expected": "approve",
+      "intent": "approve",
+      "ms": 589,
+      "variant": "B",
+      "tokens": 341,
+      "correct": true
+    },
+    {
+      "text": "हाँ जी, रिक्वेस्ट डाल दीजिए",
+      "expected": "approve",
+      "intent": "approve",
+      "ms": 580,
+      "variant": "A",
+      "tokens": 278,
+      "correct": true
+    },
+    {
+      "text": "आपका डिलीवरी वाला तो आया ही नहीं",
+      "expected": "review",
+      "intent": "unclear",
+      "ms": 516,
+      "variant": "A",
+      "tokens": 304,
+      "correct": false
+    },
+    {
+      "text": "आपका डिलीवरी वाला तो आया ही नहीं",
+      "expected": "review",
+      "intent": "review",
+      "ms": 1161,
+      "variant": "B",
+      "tokens": 341,
+      "correct": true
+    }
+  ]
+}

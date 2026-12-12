@@ -1,0 +1,10 @@
+*.sqlite*
+.env*
+node_modules/
+BUILD_PLAN.md
+PLAYBOOK.md
+APPLICATION.md
+SecondAttempt.html
+*.zip
+publish*.ps1
+*.log
