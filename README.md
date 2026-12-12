@@ -60,7 +60,7 @@ node lab/check.mjs --trace
 
 - [API and decision tests](test.mjs) exercise all five courier modes, stale and simultaneous confirmations, missing playback evidence, a model outage and invalid receipts.
 - [Policy lab](lab/check.mjs) independently replays 19 pre-labelled scenarios. The SQLite checks detect five deliberately unsupported statements and count distinct calls despite duplicates. Open [the standalone review](REVIEW.html) locally to inspect them.
-- [Optional browser test](browser-test.cjs) requires Playwright and Chromium already available. Run the server with `node server.mjs --memory`, then run `node browser-test.cjs` separately. It targets localhost only. No actual microphone is used.
+- [Optional browser test](browser-test.cjs) requires Playwright and Chromium already available. Run the server with `node server.mjs --memory`, then run `node browser-test.cjs` separately. It targets localhost only. Run `node voice-events.cjs` to simulate recognition and playback callbacks, interrupt a read-back and inject its late completion. No actual microphone is used.
 - To rerun the paid/quota-consuming paired experiment, supply a Groq key and run `node compare.mjs new-results.json`. It makes up to ten requests and stops on error.
 
 ## Design boundaries
