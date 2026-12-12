@@ -59,7 +59,7 @@ export async function launch({port=4178,file='secondattempt.sqlite',key=process.
         if(path==='/')return send(read('./index.html'),200,'text/html');
         if(path==='/demo')return send(read('./docs/index.html'),200,'text/html');
         if(path==='/review')return send(read('./REVIEW.html'),200,'text/html');
-        if(path==='/ui.mjs'||path==='/agent.mjs')return send(read('.'+path),200,'text/javascript');
+        if(path==='/ui.mjs'||path==='/agent.mjs'||path==='/language.mjs')return send(read('.'+path),200,'text/javascript');
         if(path==='/config')return send({model:!!key&&allowance>0});
         if(path==='/audit')return send(db.prepare(read('./lab/scope.sql')).all());
         if(path==='/session'){
@@ -75,7 +75,7 @@ export async function launch({port=4178,file='secondattempt.sqlite',key=process.
       const b=JSON.parse(data);
       if(path==='/start'){
         if(!faults.includes(b.fault)||!['hi','en'].includes(b.lang))return send({},400);
-        const s=start({lang:b.lang,fault:b.fault,mode:key&&allowance>0&&b.mode==='groq'?'groq':'rules'});
+        const s=start({lang:b.lang,fault:b.fault,mode:key&&allowance>0&&b.mode==='groq'?'groq':'local'});
         save(s);return send(s);
       }
       if(path!=='/turn'||typeof b.id!=='string'||typeof b.text!=='string'||!b.text.trim()||b.text.length>320)return send({},400);
@@ -87,7 +87,7 @@ export async function launch({port=4178,file='secondattempt.sqlite',key=process.
         await turn(s,b,tool,s.mode==='groq'?async(text,session)=>{
           if(allowance<=0)throw Error('Limit');
           allowance--;
-          try{return await classify(text,session,key)}
+          try{return await classify(text,session,key,'C')}
           catch(e){allowance=0;console.warn('Model disabled after provider error',e.status||e.name);throw e}
         }:null);
         save(s);return send(s);

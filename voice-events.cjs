@@ -36,6 +36,32 @@ const assert=require('node:assert/strict');
    assert.equal(await page.locator('#date').textContent(),'15 Dec');
    assert.equal(await page.locator('#state').textContent(),'Accepted');
    await finish();assert(await page.locator('#mic').isDisabled());
+   await page.locator('#reset').click();
+   await page.getByText('Yes, this is my order',{exact:true}).waitFor();
+   await page.locator('#auto').click();
+   const status=t=>page.locator('#status').getByText(t,{exact:true}).waitFor();
+   const handsFree=async text=>{
+     await finish();await status('Listening…');
+     await page.evaluate(t=>window.sim.onresult({results:[Object.assign([{transcript:t}],{isFinal:false})]}),text);
+     assert.equal(await page.locator('#status').textContent(),'Listening…');
+     await page.evaluate(t=>window.sim.onresult({results:[Object.assign([{transcript:t}],{isFinal:true})]}),text);
+     await status('Speaking…');
+   };
+   await handsFree("Yeah that's mine");
+   await handsFree('Monday');
+   await handsFree('Could it be Tuesday after lunch?');
+   assert.equal(await page.locator('#date').textContent(),'15 Dec');
+   assert.equal(await page.locator('#posts').textContent(),'0');
+   await handsFree('yes');
+   await finish();
+   assert.equal(await page.locator('#state').textContent(),'Accepted');
+   assert.equal(await page.locator('#auto').getAttribute('aria-pressed'),'false');
+   await page.locator('#reset').click();
+   await page.getByText('Yes, this is my order',{exact:true}).waitFor();
+   await page.locator('#auto').click();await finish();await status('Listening…');
+   await page.evaluate(()=>window.sim.onerror({error:'not-allowed'}));
+   assert.equal(await page.locator('#auto').getAttribute('aria-pressed'),'false');
+   assert.match(await page.locator('#note').innerText(),/denied/);
    console.log(path,'simulated speech events passed. Interrupted readback, stale completion, early yes blocked, current yes accepted.');
   }
  }finally{await browser.close()}

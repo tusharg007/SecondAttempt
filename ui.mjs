@@ -6,6 +6,21 @@ function node(tag,text,cls=''){const n=document.createElement(tag);n.textContent
 const scenarios={lost:'The courier saves the request but its reply is lost. Check the receipt before confirming.',normal:'The courier immediately returns a matching receipt.',unknown:'The courier times out and the lookup finds no receipt. Keep the case pending.',invalid:'The courier returns the wrong day. The agent must catch the mismatch.',limit:'The courier refuses the request. Stop and flag it for review.'};
 const synth=window.speechSynthesis, Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
 let s, busy=false, sound=false, listening=null, phrase=null, played=0, timeout, ledger=new Map();
+let auto=false,nextListen,listenDeadline=0;
+const available=()=>synth?.getVoices?.()||[];
+function voiceList(){
+  const old=$('voice').value;
+  $('voice').replaceChildren(new Option('Automatic',''));
+  const target=hi()?'hi':'en';
+  const voices=available().filter(v=>v.lang.toLowerCase().startsWith(target));
+  const rank=v=>(v.lang.toLowerCase().endsWith('in')?5:0)+(/natural|neural|premium|enhanced/i.test(v.name)?4:0)+(v.default?1:0);
+  for(const v of voices.sort((a,b)=>rank(b)-rank(a)))$('voice').add(new Option(v.name+' · '+v.lang,v.voiceURI));
+  if(voices.some(v=>v.voiceURI===old))$('voice').value=old;
+}
+function pause(){
+  auto=false;clearTimeout(nextListen);
+  set('auto','Start voice call');$('auto').setAttribute('aria-pressed','false');
+}
 const hi=()=>$('lang').value==='hi';
 const note=(t,bad=false)=>{set('note',t);$('note').className=bad?'bad':''};
 const latest=()=>s.events.filter(e=>e.kind==='agent').at(-1).text;
@@ -20,11 +35,16 @@ function controls(){
   for(const id of ['lang','fault','mode'])$(id).disabled=busy||!!s?.version;
   $('reset').disabled=busy;
   $('speak').disabled=!synth||busy||!s;
+  $('preview').disabled=busy||!s||!synth;
+  $('auto').disabled=ended||(!auto&&busy);
+  $('mic').classList.toggle('listening',!!listening);
+  $('mic').setAttribute('aria-label',listening?'Stop listening':'Speak to Mira');
   set('speak',sound?'Sound on':'Sound off');
   document.querySelectorAll('#chips button').forEach(b=>b.disabled=busy);
   set('status',busy?'Working…':listening?'Listening…':phrase?'Speaking…':ended?'Call ended':'Waiting for your reply');
 }
 function quiet(){
+  clearTimeout(nextListen);
   clearTimeout(timeout);
   if(phrase){phrase=null;synth.cancel()}
   if(listening){const rec=listening;listening=null;rec.abort()}
@@ -32,13 +52,23 @@ function quiet(){
 }
 function speak(){
   quiet();if(!sound||!synth)return;
-  const u=new SpeechSynthesisUtterance(latest());phrase=u;u.lang=hi()?'hi-IN':'en-IN';u.rate=1;
-  const voice=synth.getVoices().find(v=>v.lang.replace('_','-')===u.lang);if(voice)u.voice=voice;
+  const u=new SpeechSynthesisUtterance(latest());phrase=u;u.lang=hi()?'hi-IN':'en-IN';u.rate=Number($('rate').value);
+  const key=$('voice').value||$('voice').options[1]?.value;
+  const voice=available().find(v=>v.voiceURI===key);
+  if(voice){u.voice=voice;u.lang=voice.lang}
+  const version=s.version,revision=s.rev;
   controls();
-  u.onend=()=>{if(phrase!==u)return;phrase=null;clearTimeout(timeout);played=s.rev;controls()};
-  u.onerror=()=>{if(phrase!==u)return;phrase=null;clearTimeout(timeout);note('Voice unavailable. Read the message and use the reply buttons.',true);controls()};
-  timeout=setTimeout(()=>{if(phrase===u){quiet();note('Audio stopped. You can still confirm on screen.',true)}},20000);
-  synth.speak(u);
+  u.onend=()=>{
+    if(phrase!==u||s.version!==version)return;
+    phrase=null;clearTimeout(timeout);played=revision;controls();
+    if(auto&&!terminal(s))nextListen=setTimeout(()=>{if(auto&&!busy&&!phrase&&!listening)listen()},300);
+  };
+  const failed=()=>{
+    if(phrase!==u)return;
+    pause();quiet();note('Audio unavailable. Choose a different voice or use the reply buttons.',true);
+  };
+  u.onerror=failed;timeout=setTimeout(failed,20000);
+  try{synth.speak(u)}catch{failed()}
 }
 function suggestions(){
   const c=$('chips');c.replaceChildren();
@@ -50,6 +80,9 @@ function suggestions(){
   if(terminal(s)){const b=node('button','Read case report ↗');b.onclick=report;c.append(b)}
 }
 function render(){
+  $('lang').value=s.lang;
+  voiceList();
+  if(terminal(s)||s.events.filter(e=>e.kind==='intent').at(-1)?.text==='wait')pause();
   set('caseid','SA-'+s.id.slice(0,6).toUpperCase());
   set('scenario',scenarios[s.fault]);
   set('state',({verify:'Ready',choose:'Choosing',confirm:'Awaiting yes',accepted:'Accepted',pending:'Pending',review:'Review',closed:'Closed'})[s.phase]);
@@ -68,11 +101,11 @@ function render(){
   if(!logs.children.length)logs.append(node('p','Waiting for the recipient to confirm. No order details disclosed.','muted'));
   chat.scrollTop=chat.scrollHeight;logs.scrollTop=logs.scrollHeight;
   set('tip',terminal(s)?'Case complete. Choose New case to change the language or courier scenario.':'Try it  /  Confirm the order, choose Monday, switch to Tuesday, then approve. Tap Talk to interrupt Mira.');
-  note(terminal(s)?'Session closed. No further actions allowed.':hi()?'बोलने के लिए Talk दबाएँ या अपना जवाब लिखें।':'Tap Talk for each turn, type a reply or use a suggestion.');
+  note(terminal(s)?'Session closed. No further actions allowed.':auto?'Voice call on. Mira listens after each reply. Tap Talk to interrupt.':hi()?'बोलने के लिए Talk दबाएँ या अपना जवाब लिखें।':'Start a voice call, tap Talk once per turn or type a reply.');
   suggestions();controls();
 }
 async function reset(){
-  if(busy)return;quiet();busy=true;controls();played=0;$('reply').value='';
+  if(busy)return;pause();quiet();busy=true;controls();played=0;$('reply').value='';
   const prefs={lang:$('lang').value,fault:$('fault').value,mode:$('mode').value};
   try{
     s=portable?start(prefs):await api('start',prefs);
@@ -89,27 +122,53 @@ async function submit(text,source){
     else s=await api('turn',data);
     render();speak();
   }catch{
-    try{if(!portable){s=await api('session?id='+s.id);render()}}catch{}
+    pause();try{if(!portable){s=await api('session?id='+s.id);render()}}catch{}
     note('Connection interrupted. Check the case report before continuing.',true);
   }finally{busy=false;controls()}
 }
 $('form').onsubmit=e=>{e.preventDefault();submit($('reply').value,'typed')};
 $('hang').onclick=()=>submit(hi()?'कॉल बंद करो':'End call','button');
-$('speak').onclick=()=>{sound=!sound;quiet();if(sound)speak()};
+$('speak').onclick=()=>{pause();sound=!sound;quiet();if(sound)speak()};
+$('preview').onclick=()=>{pause();sound=true;speak()};
+synth?.addEventListener?.('voiceschanged',voiceList);
+$('auto').onclick=()=>{
+  if(auto){pause();quiet();note('Voice call paused. You can type or resume.');return}
+  if(!Rec||!synth)return note('This browser does not support voice calls. Try Chrome or use text.',true);
+  auto=true;sound=true;listenDeadline=Date.now()+180000;
+  set('auto','Pause voice');$('auto').setAttribute('aria-pressed','true');
+  note('Mira listens after each reply. Pause to stop or tap Talk to interrupt.');
+  speak();
+};
 $('mic').onclick=()=>{
-  const wasListening=!!listening;quiet();if(wasListening){note('Stopped listening.');return}
-  if(!Rec)return note('Speech recognition unavailable. Use Chrome or type your reply.',true);
+  const wasListening=!!listening;
+  quiet();if(wasListening){pause();note('Stopped listening.');return}
+  listen();
+};
+function listen(){
+  if(!s||terminal(s)||busy)return;
+  if(auto&&(Date.now()>listenDeadline||document.hidden)){pause();return note('Voice call paused. Resume when ready.')}
+  if(!Rec)return note('Speech recognition unavailable. Try Chrome or use text.',true);
   sound=!!synth;
   try{
-    const rec=new Rec();listening=rec;rec.lang=hi()?'hi-IN':'en-IN';rec.continuous=false;rec.interimResults=false;
-    rec.onresult=e=>{if(listening!==rec)return;listening=null;clearTimeout(timeout);const text=e.results[0][0].transcript;submit(text,'voice')};
-    rec.onerror=e=>{if(listening!==rec)return;listening=null;clearTimeout(timeout);controls();note('Mic · '+e.error+'. Use a typed reply or suggestion.',true)};
-    rec.onend=()=>{if(listening===rec){listening=null;clearTimeout(timeout);controls();note('No speech received. Try typing instead.')}};
-    rec.start();controls();note('Listening… Tap Talk again to cancel.');
-    timeout=setTimeout(()=>{if(listening===rec){quiet();note('Listening stopped. Try a typed reply.')}},14000);
-  }catch{listening=null;controls();note('Unable to start recognition. Use the reply buttons.',true)}
-};
+    const rec=new Rec();listening=rec;rec.lang=hi()?'hi-IN':'en-IN';rec.continuous=false;rec.interimResults=true;
+    const stop=message=>{if(listening!==rec)return;pause();quiet();note(message,true)};
+    rec.onresult=e=>{
+      if(listening!==rec)return;
+      const result=e.results[e.resultIndex||0],text=result?.[0]?.transcript?.trim();
+      if(result?.isFinal===false){if(text)note('Hearing “'+text+'”');return}
+      if(!text)return stop('No speech received. Tap Talk or type your reply.');
+      listening=null;clearTimeout(timeout);
+      if(text.length>320){pause();controls();note('Please try a shorter sentence.',true);return}
+      submit(text,'voice');
+    };
+    rec.onerror=e=>stop(e.error==='not-allowed'?'Microphone access denied. Use a typed reply.':'Mic · '+e.error+'. Try a typed reply or suggestion.');
+    rec.onend=()=>stop('No speech received. Tap Talk or type your reply.');
+    rec.start();controls();note('Listening… Tap Talk to stop.');
+    timeout=setTimeout(()=>stop('Listening stopped. Resume when ready.'),15000);
+  }catch{listening=null;pause();controls();note('Unable to start recognition. Use the reply buttons.',true)}
+}
 function modal(title,children){
+  suspend();
   set('title',title);$('body').replaceChildren(...children);$('modal').showModal();
 }
 function report(){
@@ -125,13 +184,17 @@ $('evidence').onclick=()=>modal('Prompt comparison',[
   node('h3','A · Instructions only — 3/5 correct'),node('h3','B · Instructions with examples — 5/5 correct'),
   node('p','“सोमवार या मंगलवार, कौन सा दिन बेहतर है?”'),node('p','A classified it as a time question. B correctly left the date undecided.'),
   node('p','“आपका डिलीवरी वाला तो आया ही नहीं”'),node('p','A returned unclear. B routed the disputed attempt to review.'),
-  node('small','Small development sample with related examples. These scores measure intent classification, not voice accuracy. This demo starts in rules mode.')
+  node('h3','Follow-up · context and more intents'),
+  node('p','On ten harder text replies, B matched 4/10 and C matched 9/10. Three labels were new. On the seven shared labels the scores were 4/7 and 6/7. Both missed a combined date and time change.'),
+  node('small','Small development sample with related examples. These scores measure intent classification, not voice accuracy. The public demo uses local language processing.')
 ]);
 $('dismiss').onclick=()=>$('modal').close();
 for(const id of ['fault','lang','mode'])$(id).onchange=reset;
 $('reset').onclick=reset;
-window.addEventListener('pagehide',quiet);
-set('engine',portable?'Portable demo · Rules':'Local server · SQLite');
+function suspend(){pause();quiet()}
+window.addEventListener('pagehide',suspend);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()});
+set('engine',portable?'Browser · Local':'Local server · SQLite');
 set('privacy',portable?'Session in memory':'Transcript stored in local SQLite');
 if(!portable){try{$('mode').hidden=!(await api('config')).model}catch{}}
 await reset();
