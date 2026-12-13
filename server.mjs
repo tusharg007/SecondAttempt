@@ -59,7 +59,7 @@ export async function launch({port=4178,file='secondattempt.sqlite',key=process.
       }
       if(req.method==='GET'){
         if(path==='/')return send(read('./index.html'),200,'text/html');
-        if(path==='/demo')return send(read('./docs/index.html'),200,'text/html');
+        if(path==='/demo')return send(read('./docs/desk.html'),200,'text/html');
         if(path==='/review')return send(read('./REVIEW.html'),200,'text/html');
         if(path==='/mic-worklet.js'||path==='/ui.mjs'||path==='/agent.mjs'||path==='/language.mjs')return send(read('.'+path),200,'text/javascript');
         if(path==='/config')return send({model:!!key&&allowance>0,voice:!!speech&&speech.hasDeepgram!==false,sarvam:!!speech?.hasSarvam,cascade:true});

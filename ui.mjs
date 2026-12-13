@@ -25,7 +25,7 @@ function pipeline(){
   const out=indianVoice()?'Sarvam Bulbul':cloudOutput()?'Deepgram Aura-2':'Browser voice';
   set('route',[asr,brain,out].join(' → '));
   set('timings',Object.entries(stats).map(([k,v])=>k+' '+v+' ms').join(' · '));
-  set('setup',portable?'Browser demo. Run the local voice desk for cloud providers.':!cloud?'Cloud voices need the local voice launcher.':!config.sarvam?'For Indian voices, add SARVAM_API_KEY to the project .env and refresh.':indianVoice()?'Simran supports English and Hindi. Change the voice under Voice settings.':'Select Sarvam India for Indian English or Hindi.');
+  set('setup',portable?'Browser demo. Choose Bolna setup to call your own hosted agent.':!cloud?'Cloud voices need the local voice launcher.':!config.sarvam?'For Indian voices, add SARVAM_API_KEY to the project .env and refresh.':indianVoice()?'Simran supports English and Hindi. Change the voice under Voice settings.':'Select Sarvam India for Indian English or Hindi.');
   $('fullDesk').hidden=portable||cloud||location.port!=='4178';
   set('privacy',portable?'Session in memory':['Local transcript',ai?'Groq receives conversation context':'',useCloud()?'Deepgram receives speech':'',cloudOutput()?(indianVoice()?'Sarvam':'Deepgram')+' receives replies':'',ai||useCloud()?'Usage may be billed':''].filter(Boolean).join(' · '));
 }
@@ -397,11 +397,16 @@ set('engine',portable?'Browser · Local':'Local server · SQLite');
 {
   const bolna=node('button',portable?'Bolna setup ↗':'Bolna call lab ↗','compact');
   bolna.onclick=()=>{
-    const link=node('a',portable?'View the setup guide on GitHub ↗':'Open the call lab on port 4181 ↗');
-    link.href=portable?'https://github.com/tusharg007/SecondAttempt#optional-bolna-web-calls':'http://127.0.0.1:4181/';
+    if(portable){
+      suspend();
+      location.assign(location.protocol==='https:'?'./index.html':'https://tusharg007.github.io/SecondAttempt/');
+      return;
+    }
+    const link=node('a','Open the call lab on port 4181 ↗');
+    link.href='http://127.0.0.1:4181/';
     link.target='_blank';link.rel='noopener noreferrer';
     modal('Talk to a Bolna agent',[
-      node('p',portable?'This demo uses browser speech. The optional local Bolna lab supports live captions for both speakers, automatic hangup and post-call transcript review.':'Run Start-Bolna.cmd in the project folder first. The lab has a Mira prompt and setup instructions for your Bolna agent.'),
+      node('p','Run Start-Bolna.cmd in the project folder first. The lab has a Mira prompt and setup instructions for your Bolna agent.'),
       node('p','This is a separate hosted call. Your local conversation is paused. The lab does not send your current transcript or update the courier. Bolna usage may be billed.'),
       link
     ]);

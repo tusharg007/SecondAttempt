@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-__HASH__' https://cdn.jsdelivr.net/gh/bolna-ai/web-call@v3.1.0/dist/bolna-web-call.min.js; connect-src https://api.bolna.ai wss:; media-src blob:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>SecondAttempt | Choose a voice desk</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f2;color:#143832;font:16px/1.5 'Segoe UI',Arial,sans-serif}nav,main{width:min(1010px,92%);margin:auto}header{background:#103733;color:white}nav,.brand,.row,.tag{display:flex;align-items:center;gap:10px}nav{justify-content:space-between;min-height:66px}nav a{color:#d2ebde;font-size:14px;text-decoration:none}nav a:hover{text-decoration:underline}.brand{font-weight:700;font-size:22px;letter-spacing:-.8px}.brand span{color:#a5edaf;margin-left:-10px}.brand svg{width:32px;color:#abebaa}
+main{padding:clamp(24px,5vh,56px) 0}h1,h2,p{margin:0}h1{font-size:clamp(30px,4.4vw,44px);letter-spacing:-1.6px;line-height:1.12;margin:0 0 9px}h2{font-size:24px;letter-spacing:-.6px;line-height:1.2;margin:16px 0 9px}.intro{color:#536b64;max-width:710px}.grid{display:grid;grid-template-columns:1fr 1.15fr;gap:20px;margin:26px 0 18px;align-items:start}.card{padding:clamp(21px,3.5vw,34px);border:1px solid #d4e0d9;border-radius:22px;background:white;min-width:0;box-shadow:0 5px 16px #173e3005}.dark{background:#103e36;color:white;border-color:#103e36}.dark p,.dark small{color:#d2e7dc}.tag{font:600 12px/1.6 Consolas,monospace;letter-spacing:1.2px;text-transform:uppercase;color:#207159}.tag:before{content:'';height:8px;width:8px;border-radius:50%;background:currentColor}.dark .tag{color:#aff0b4}.card p{font-size:15px}label{display:block;font-weight:600;font-size:14px;margin:16px 0 6px}input,button,.cta{color:inherit;font:inherit;border-radius:10px;padding:11px 14px;border:1px solid #c8d8d1;background:white}input{width:100%;background:#f9fbfa;min-height:46px}input::placeholder{color:#72867e}button,.cta{cursor:pointer;text-align:center;display:block;text-decoration:none;font-weight:600;transition:background .15s}button:hover:not(:disabled){background:#edf8ef}button:disabled{opacity:.5;cursor:default}.green,.cta{width:100%;margin-top:18px;border-color:transparent}.green{background:#13634f;color:white}.green:hover:not(:disabled){background:#0d4c3e}.cta{background:#b2f1b9;color:#103733}.cta:hover{background:#9ee4aa}small{display:block;font-size:13px;color:#536c63;margin-top:8px}a,summary{color:#145e4b}summary{font-weight:600;font-size:14px;cursor:pointer}details{margin-top:16px}ol{font-size:14px;padding-left:18px}li{margin:7px 0}code{font:14px Consolas,monospace;overflow-wrap:anywhere}
+.example{border-block:1px solid #497064;margin:24px 0;padding:20px 0}.example b{font-size:12px;display:block;color:#afdebf;margin-bottom:3px}.example p{color:white;font-size:16px}.example p+p{margin-top:13px}.example .buyer{margin-left:18%;color:#b6f3ba}.error{color:#aa352a;font-size:14px;font-weight:600;margin-top:8px}.error:empty{display:none}.row{flex-wrap:wrap}.callCard{margin-top:26px}.meter{height:8px;background:#305a51;overflow:hidden;border-radius:10px;margin:24px 0 10px}.meter i{width:100%;height:100%;display:block;background:#aff0b4;transform-origin:left;transform:scaleX(0);transition:transform .1s}.clock{font:500 32px/1.2 Consolas,monospace;color:#afeab6;margin-left:auto}.end{color:#a53228}.secondary{padding:8px 12px;font-size:14px}.callCard button{color:#103733}.callCard #endCall{color:#a53228}.callCard #startCall{background:#b2f1b9;border-color:transparent}.callCard small{overflow-wrap:anywhere}.callCard .row{margin-top:16px}.callReview{margin-top:18px}.callReview p{margin:10px 0}.callReview li{margin:6px 0}pre{font:14px/1.5 'Segoe UI',sans-serif;max-height:220px;white-space:pre-wrap;overflow:auto;background:#edf3ef;padding:12px;border-radius:10px}.copy{font-size:14px;padding:7px 11px}button:focus-visible,a:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #e8aa35;outline-offset:3px}[hidden]{display:none!important}
+@media(max-width:735px){.grid{grid-template-columns:1fr;gap:14px;margin-top:20px}.brand{font-size:19px}.brand svg{width:25px}nav a{font-size:13px}.example{display:none}nav{min-height:58px}.card{border-radius:16px}.clock{font-size:24px}h2{font-size:22px}.callCard .row button{flex:1 1 auto}.intro{font-size:15px}}
+</style>
+</head>
+<body>
+<header><nav><div class="brand"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9 16 2l13 7v14l-13 7-13-7ZM3 9l13 7 13-7M16 16v14M10 5l13 7v6"/></svg>Second<span>Attempt</span></div><a href="https://github.com/tusharg007/SecondAttempt" target="_blank" rel="noopener noreferrer">GitHub ↗</a></nav></header>
+<main>
+<div id="setupView">
+<h1 tabindex="-1" id="setupTitle">Choose your voice desk</h1>
+<p class="intro">Try a missed delivery with Mira, or bring your own Bolna agent to a live browser call.</p>
+<div class="grid">
+<section class="card dark">
+<div class="tag">No keys required</div>
+<h2>Try Mira’s delivery demo</h2>
+<p>Play the buyer in English, Hindi or Hinglish. Change your delivery day mid-call and see whether the courier confirms it.</p>
+<div class="example">
+<p><b>Mira</b>Would Monday work for your delivery?</p>
+<p class="buyer"><b>You</b>Monday nahi, Tuesday ko bhejna.</p>
+<p><b>Mira</b>Got it. Shall I request Tuesday?</p>
+</div>
+<a class="cta" id="demoLink" href="./desk.html">Open demo →</a>
+<small>Use voice, text or suggested replies. Includes a transcript, simulated courier and case report.</small>
+</section>
+<section class="card">
+<div class="tag">Bring your own agent</div>
+<h2>Connect Bolna</h2>
+<p>Use a public web widget key and an agent ID from the same Bolna account.</p>
+<form id="connect" autocomplete="off" novalidate>
+<label for="widget">Public widget key</label>
+<input id="widget" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="pk_…" maxlength="256" aria-describedby="keyHelp problem">
+<small id="keyHelp">Only <code>pk_</code> keys. Keep private API keys out of this page.</small>
+<label for="agentId">Agent ID</label>
+<input id="agentId" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste your agent ID" maxlength="128" aria-describedby="problem">
+<small>Allow <code id="allowedHost">tusharg007.github.io</code> in the widget’s domain settings.</small>
+<div class="error" id="problem" role="alert"></div>
+<button class="green" id="continue" type="submit" disabled>Continue to call desk →</button>
+<small>Held in this tab only. Continuing won’t start a call. Calls use the widget owner’s Bolna credits.</small>
+</form>
+<details><summary>Where do I find these values?</summary>
+<ol><li>Open <a href="https://platform.bolna.ai/developers" target="_blank" rel="noopener noreferrer">Bolna Developers ↗</a> and select <b>Web widget</b>.</li><li>Create a widget key. Add the hostname shown above, press Enter and set conservative call limits. Leave prompt variables empty.</li><li>Copy the public key. In <a href="https://platform.bolna.ai/agent-studio" target="_blank" rel="noopener noreferrer">Agent Studio ↗</a>, copy the ID of a test agent in the same account.</li></ol>
+<small>Calls use your agent’s existing instructions, voice, tools and hangup rules. Choose an agent without external actions. <a href="https://www.bolna.ai/docs/developer-resources/sdks/web-widget" target="_blank" rel="noopener noreferrer">Widget guide ↗</a></small></details>
+</section>
+</div>
+<details class="card"><summary>Build your own copy of Mira in Bolna</summary>
+<p>Create a separate test agent with English and Hindi enabled. Leave courier tools disconnected. Use this greeting.</p>
+<pre>Hi, I’m Mira, your automated delivery assistant. Did you place this order?</pre>
+<div class="row"><b>System prompt</b><button class="copy" id="copyPrompt">Copy prompt</button></div><pre id="template">__MIRA__</pre>
+<div class="row"><b>Hangup using a prompt</b><button class="copy" id="copyEnd">Copy rule</button></div><pre id="completion">__HANGUP__</pre>
+<p>Enable this rule under Agent, add a short goodbye in Engine, then save the agent. Your widget key can now call it.</p></details>
+</div>
+<div id="callView" hidden>
+<div class="spread row"><h1 id="callTitle" tabindex="-1">Bolna call desk</h1><button class="secondary" id="clear" style="margin-left:auto">Clear &amp; change setup</button></div>
+<section class="card dark callCard"><div class="row"><div class="tag" id="callPhase">Ready to call</div><div class="clock" id="elapsed">00:00</div></div>
+<h2 id="agentLabel">Your agent</h2>
+<p role="status" id="message">Your settings are in memory. Bolna will check them when you start.</p>
+<div class="meter" aria-hidden="true"><i id="level"></i></div>
+<small>Agent audio level</small>
+<div class="row"><button id="startCall">Start Bolna call</button><button id="muteCall" disabled>Mute</button><button id="endCall" disabled>End call</button></div>
+<small>Starting shares microphone audio with Bolna. Your agent may record audio or trigger tools. Use fictional details. This desk limits calls to three minutes.</small>
+</section>
+<section class="card callReview"><div class="row"><b>Call activity</b><a href="https://platform.bolna.ai/agent-executions" target="_blank" rel="noopener noreferrer" style="margin-left:auto">Bolna call history ↗</a></div>
+<p id="runLabel" class="intro">Review transcripts in the agent owner’s Bolna dashboard. Widget keys can only start calls.</p><ol id="activity" aria-live="polite"></ol>
+<small>For live two-speaker captions and automatic transcript review, use the <a href="https://github.com/tusharg007/SecondAttempt#optional-bolna-web-calls" target="_blank" rel="noopener noreferrer">local call lab ↗</a>.</small></section>
+</div>
+<noscript>Enable JavaScript to use the voice desk.</noscript>
+</main>
+<script type="module">__SCRIPT__</script></body></html>

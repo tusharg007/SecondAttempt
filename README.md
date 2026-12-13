@@ -8,7 +8,7 @@ A buyer changes Monday to Tuesday in the middle of a delivery call. The courier 
 
 ## Try it in under a minute
 
-1. Open the demo in a speech-enabled browser. Choose **Start voice call** for hands-free turns, **Talk** for a single turn, or use the suggested replies. **Pause voice** stops automatic listening. Pick a voice and speed under **Voice settings**. The language and failure mode are selectable before the first reply. **New case** resets the conversation.
+1. Select **Open demo** on the [setup screen](https://tusharg007.github.io/SecondAttempt/) or go straight to the [keyless desk](https://tusharg007.github.io/SecondAttempt/desk.html). Choose **Start voice call** for hands-free turns, **Talk** for a single turn, or use the suggested replies. **Pause voice** stops automatic listening. Pick a voice and speed under **Voice settings**. The language and failure mode are selectable before the first reply. **New case** resets the conversation.
 2. Confirm this is your order and choose Monday. Say “Haan, par Monday nahi. Tuesday ko bhejna.” A correction replaces the proposal. You can speak while Mira is talking. The browser version stops playback when recognition returns a non-echo speech result.
 3. Ask “What time?” The POST count should still be zero. After the date is read back, say “Yes, submit it.”
 4. Inspect the trace. The default courier saves the request but returns a simulated 504. A status lookup finds the matching receipt. There is one submission.
@@ -16,7 +16,17 @@ A buyer changes Monday to Tuesday in the middle of a delivery call. The courier 
 
 The workflow is inspired by [how merchants handle non-delivery reports](https://support.shiprocket.in/support/solutions/articles/43000664210-how-to-process-an-ndr-). All orders, dates and courier failures are fictional. No real courier or phone calls are involved.
 
-## Two ways to run
+## Bring your own Bolna agent on GitHub Pages
+
+The [setup screen](https://tusharg007.github.io/SecondAttempt/) also supports calls to a visitor’s own agent using [Bolna’s public widget key](https://www.bolna.ai/docs/developer-resources/sdks/web-widget). No server or software installation is required.
+
+1. In **Bolna → Developers → Web widget**, create a public key. Allow the hostname `tusharg007.github.io` without the scheme or project path. Set conservative domain, concurrency, duration and daily limits. Other projects on the same hostname share the origin. The widget can call agents in the key owner's account.
+2. Enter that `pk_` key and the agent ID from the same account. Use an isolated test agent. Expand **Build your own copy of Mira** for the prompt and hangup rule. Connecting an existing agent leaves its configuration and tools unchanged.
+3. **Continue to call desk** checks the input format and loads the pinned SDK. Only **Start Bolna call** requests a session. Bolna verifies your settings then, processes audio and charges the widget owner for calls. **Clear & change setup** clears the tab’s configuration. No values are placed in URLs or saved in browser storage by the app.
+
+Keep account API keys private. The public mode shows call activity, audio level and the execution ID. Open Bolna call history for transcripts. Live Deepgram captions and automatic transcript retrieval are available in the [local lab](#optional-bolna-web-calls). The hosted agent runs independently of the courier simulator.
+
+## Keyless demo and local service
 
 | | Hosted demo | Local service |
 |---|---|---|
@@ -67,7 +77,7 @@ Tested on Node 22.21.0. No npm installation needed for the application or core t
 node server.mjs
 ```
 
-Visit [127.0.0.1:4178](http://127.0.0.1:4178). Stop with Ctrl+C. The database is `secondattempt.sqlite`. Bind to loopback only. For the self-contained HTML build run `node pack.mjs` and open `SecondAttempt.html`.
+Visit [127.0.0.1:4178](http://127.0.0.1:4178). Stop with Ctrl+C. The database is `secondattempt.sqlite`. Bind to loopback only. Run `node pack.mjs` to build the Pages entry point in `docs/index.html`, the demo in `docs/desk.html` and the self-contained `SecondAttempt.html`. Run `node hosted-test.mjs` to check the generated entry point and simulated SDK lifecycle without a paid call.
 
 For optional model mode, set `GROQ_API_KEY` in the server environment before starting, then choose **Groq + knowledge** before the first turn. The model can veto an interpretation or route to review. It cannot manufacture consent or a receipt. The demo caps inference at 60 calls per server process and disables the model after a provider failure. Check your available quota first.
 

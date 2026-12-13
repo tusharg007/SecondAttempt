@@ -12,7 +12,7 @@ const settings=()=>({key:setting('BOLNA_API_KEY'),agent:setting('BOLNA_AGENT_ID'
 const file=name=>readFileSync(new URL(name,import.meta.url),'utf8');
 const identifier=/^[a-zA-Z0-9_-]{1,128}$/;
 const fields=['run_id','agent_id','sip_username','sip_password','sip_domain','wss_url','sip_register','expires_in','ice_servers'];
-const prompt=[
+export const prompt=[
   'You are Mira, an automated delivery assistant in a fictional training call. Keep each turn to one or two short sentences. Speak English, Hindi or Hinglish to match the caller. Your welcome message asks whether they placed the order. Wait for the answer.',
   'Before verification, give no order details. End politely for a wrong number or a request to stop. After verification, explain why you called before offering dates.',
   knowledge.purpose,knowledge.why,knowledge.options,knowledge.time,knowledge.fee,knowledge.details,
