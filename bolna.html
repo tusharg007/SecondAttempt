@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Bolna call lab | SecondAttempt</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f3;color:#142e2c;font:16px/1.5 'Segoe UI',sans-serif}header{background:#103733;color:white}main,nav{width:min(980px,92%);margin:auto}main{padding:30px 0}nav,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}nav{padding:18px 0;justify-content:space-between}nav b{font-size:20px}nav span,nav a{color:#acebbe}a{color:#15594b}h1,h2,p{margin:0 0 10px}h1{font-size:clamp(29px,4vw,38px);letter-spacing:-1.2px}h2{font-size:18px}small,.muted{color:#4b6864}section,details{padding:23px;border-radius:18px;border:1px solid #d7e1dc;background:white;margin:18px 0}.call{background:#103733;color:#fff}.call small{color:#c6e9da}.call .row{margin:18px 0}button{border:1px solid #cbdfd6;color:#103733;background:white;font:600 15px 'Segoe UI',sans-serif;border-radius:9px;cursor:pointer;padding:10px 16px}#start{background:#acebbe}#stop{color:#87291d}button:disabled{opacity:.55;cursor:default}summary{font-weight:650;cursor:pointer}pre,code{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 Consolas,monospace}pre{padding:16px;background:#f2f6f2;border-radius:12px}li{margin:10px 0}ol{padding-left:20px}#status{font-weight:600;font-size:19px;overflow-wrap:anywhere}#run{display:block;margin:8px 0;color:#acebbe}.label{font-size:12px;font-weight:700;color:#acebbe;letter-spacing:1px;text-transform:uppercase}button:focus-visible,a:focus-visible{outline:3px solid #fdac3f}
+.line{margin:7px 0;padding:9px 14px;border-radius:14px;max-width:85%;width:fit-content;overflow-wrap:anywhere}.line b{display:block;font-size:12px}.mira{background:#eef4ef}.buyer{background:#145348;color:white;margin-left:auto}.interim{opacity:.72;font-style:italic}#lines{max-height:42vh;overflow:auto}#enableCaptions{width:17px;height:17px;accent-color:#107653;vertical-align:middle}.captionHeading{justify-content:space-between;margin-bottom:8px}.captionHeading h2{margin:0}.call label{font-weight:600;cursor:pointer}.call small{display:block;margin-top:6px}
+</style></head><body>
+<header><nav><b>Second<span>Attempt</span></b><a href="http://127.0.0.1:4180/">← Local voice desk</a></nav></header>
+<main><h1>Bolna call lab</h1>
+<p class="muted">Talk to your hosted agent and review the transcript for unsupported delivery promises. This exercise collects a preference only. The courier sandbox stays disconnected.</p>
+<section class="call">
+<p class="label">WebRTC / Bolna agent</p>
+<div role="status" id="status">Checking local settings…</div><code id="run"></code>
+<div class="row"><button id="start" disabled>Start Bolna call</button><button id="mute" disabled>Mute</button><button id="stop" disabled>End call</button></div>
+<audio autoplay id="remote" hidden></audio>
+<label><input type="checkbox" id="enableCaptions" disabled> Live captions · Deepgram</label>
+<small>When checked, your microphone and Mira’s audio also go to Deepgram for live transcription. Separate usage charges may apply. Mute silences your audio on both services.</small>
+<small>Use a test agent with no external actions. Bolna processes your microphone audio and may retain call data and charge credits. Use fictional details only. Mira hangs up after a clear ending, with a three-minute safety limit.</small>
+</section>
+<section><div class="row captionHeading"><h2>Conversation</h2><small>English / Hindi</small></div>
+<small id="captionState" role="status">Check Live captions before starting to follow both speakers.</small>
+<div id="lines" role="log" aria-label="Live conversation"></div></section>
+<details id="setup"><summary>Set up Mira in Bolna</summary>
+<ol><li>In the <a href="https://platform.bolna.ai/" target="_blank" rel="noopener noreferrer">Bolna dashboard</a>, create a separate test agent. Leave tools and outbound actions disconnected. Select an English and Hindi capable speech configuration.</li>
+<li>Set the welcome message to “Hi, I’m Mira, your automated delivery assistant. Did you place this order?” Use this system prompt.
+<pre id="prompt"></pre><button id="copy">Copy system prompt</button></li>
+<li>Under Agent, enable <b>Hangup using a prompt</b> and paste the rule below. In Engine, choose short final messages such as “Thanks for your time. Goodbye!” and “धन्यवाद। नमस्ते!”<pre id="hangup"></pre></li>
+<li>Save the agent. Put these two values in SecondAttempt’s local <code>.env</code> file, one per line. Keep this file private.
+<pre>BOLNA_API_KEY=your_api_key
+BOLNA_AGENT_ID=your_agent_id</pre></li>
+<li>Refresh this page. When configured, the browser loads the Bolna SDK from jsDelivr. Start a call when ready.</li></ol></details>
+<section><h2>Try a correction</h2>
+<p>Confirm the order. Ask “For what?” Choose Monday, then interrupt with “Haan, par Monday nahi, Tuesday ko bhejna.” Ask about timing before agreeing.</p>
+<small>Listen for a new Tuesday read-back, no time guarantee and no claim that anything was booked.</small></section>
+<section><h2>Call review</h2><p id="result" aria-live="polite">Bolna’s transcript loads automatically after the call. The review highlights phrases that need a human check.</p>
+<button id="review" disabled>Refresh transcript</button>
+<pre id="transcript" hidden></pre>
+<small>Phrase matching can miss errors. Check the full conversation in Bolna call history for interruptions and timing. This lab keeps review data in memory.</small>
+</section></main><script type="module" src="/bolna-ui.mjs"></script></body></html>

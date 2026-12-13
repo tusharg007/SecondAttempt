@@ -65,3 +65,20 @@ for(const [lines,phase,day,spoken] of [
  assert.equal(s.events.filter(e=>e.kind==='submit').length,0);
 }
 console.log('8 reply and memory checks passed');
+
+for(const [text,closed] of [
+  ['No new requests',true],['No, that’s all.',true],['Yes, no further requests please',true],
+  ['दोबारा डिलीवरी नहीं चाहिए',true],['बस इतना ही',true],['Aur kuch nahi',true],
+  ['No new request yet?',false],['No, Tuesday instead',false],['No, what time?',false],
+  ['No new requests, can you explain?',false],['Monday nahi Tuesday',false]
+]){
+  const s=start();
+  for(const line of ['Yes this is my order','Monday',text]){
+    await turn(s,{text:line,version:s.version,readback:s.rev,source:'voice'},()=>assert.fail('Unexpected submission'));
+  }
+  assert.equal(terminal(s),closed,text);
+  assert.equal(s.events.filter(e=>e.kind==='submit').length,0);
+  if(closed)assert.equal(s.phase,'closed');
+  if(/Tuesday/i.test(text))assert.equal(s.day,'tue');
+}
+console.log('11 final refusals, questions and correction checks passed');

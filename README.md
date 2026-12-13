@@ -44,6 +44,21 @@ Run `node voice-local.mjs` with `DEEPGRAM_API_KEY` and optionally `GROQ_API_KEY`
 
 Per process, the demo allows 60 uncached synthesis requests, 100 transcriptions and 60 Groq requests. Speech authentication or rate-limit failures suspend that provider. A Groq failure switches the conversation to local rules. Launching the server alone makes no provider calls.
 
+## Optional Bolna web calls
+
+Use the [Bolna Web Call SDK](https://github.com/bolna-ai/web-call/tree/v3.0.1) to run an independent hosted conversation. The local voice desk keeps its own speech and courier pipeline. This companion has no access to that desk’s transcript or its courier tools.
+
+1. Run `node bolna-local.mjs` or double-click `Start-Bolna.cmd` on Windows. Open [the call lab](http://127.0.0.1:4181/) to get the Mira prompt and greeting. You can also reach it from **Bolna call lab** on the local desk. Stop the companion with Ctrl+C.
+2. In the [Bolna dashboard](https://platform.bolna.ai/), create a dedicated test agent, paste the prompt and greeting, and configure the voice and language. Leave external actions and tools disconnected. Turn on **Agent → Hangup using a prompt** and paste the [completion rule](hangup.txt). Set a short final message per language under **Engine**. Save the agent and copy its ID. Generate a key under **Developers → API Keys**.
+3. Set `BOLNA_API_KEY` and `BOLNA_AGENT_ID` in the project’s ignored `.env` file or in the server environment. Refresh after editing the file. The configured page loads a pinned SDK from jsDelivr. The API key stays on the server. Keep the lab on loopback only.
+4. For optional live captions, set `DEEPGRAM_API_KEY` in the environment or the private project `.env`. Alternatively set `DEEPGRAM_SETTINGS_FILE` to a private file containing that key. Refresh, then check **Live captions** before you start. This sends a separate, potentially billable two-channel stream to Deepgram. Leave unchecked to use Bolna alone.
+5. Press **Start Bolna call**. The server requests a single-use session for the configured agent. Bolna processes audio, may store the call and may bill your account. Use fictional data only. Try “No, Tuesday instead” while changing dates, then “No new requests” to finish. The first reply should continue the conversation. The second should trigger the goodbye and disconnect. There is no live booking or local sandbox write.
+6. When either party hangs up, the lab requests the [Bolna execution](https://www.bolna.ai/docs/api-reference/executions/get_execution) for this run and checks the agent ID. It returns the transcript and flags possible confirmation claims for human review. If processing is delayed, the lab checks once more. Use **Refresh transcript** or the run ID in Bolna call history if needed.
+
+**Live and final transcripts.** The [Web Call SDK](https://www.bolna.ai/docs/developer-resources/sdks/web-call-api) supplies the remote audio element. The browser combines it with a second microphone stream using an AudioWorklet. Mute also silences the caption microphone. The local server forwards 16 kHz stereo audio to [Deepgram multichannel recognition](https://developers.deepgram.com/docs/multichannel) and returns interim and final lines per speaker. These captions are estimates and never drive hangup, consent or courier decisions. Bolna’s own transcript may differ. This lab keeps the audio and captions in memory only.
+
+The browser requests hangup after three minutes. Set spending and duration limits on your provider account too. Each local process allows five session requests and up to three transcript lookups per run, including automatic checks. Authentication, permission, billing or rate-limit errors pause provider requests. Resolve the cause before restarting. Run `node bolna-test.mjs` and `node caption-test.mjs` for simulated SDK, audio and HTTP checks without credentials or a microphone. The hosted call path requires separate live verification.
+
 ## Local setup
 
 Tested on Node 22.21.0. No npm installation needed for the application or core tests. Node may display an experimental SQLite warning.

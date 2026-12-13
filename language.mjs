@@ -117,6 +117,8 @@ export function understand(raw,s){
   if(/\b(wrong (person|number)|not (my|mine)|isn't (mine|my)|not the recipient|never ordered|didn't order|mera nahi)\b|गलत नंबर|मेरा नहीं|गलत नम्बर/.test(t))return choose('wrong');
   if(/\b(stop|goodbye|bye|hang up|end (this |the )?call|do not (call|ring)|don't (call|ring)|call band|remove my number)\b|कॉल बंद|फोन रख|फ़ोन रख|मत कॉल/.test(t))return choose('stop');
   if(/\b(nobody|no one|never came|didn't (come|visit|show)|no attempt|fake attempt|koi (nahi|nahin|aaya hi nahi)|aaya (hi )?nahi|supervisor|agent please|speak to (a )?(person|human|agent)|real person|human agent|someone else|change (my |the )?address|address change|cancel (my |the )?order)\b|^(human|agent)$|आया ही नहीं|कोई नहीं|कोई आया|नहीं आया|बात करवा|बात करा|इंसान|ऑर्डर रद्द/.test(t))return choose('review');
+  // A final refusal can close the call. A question about a pending request cannot.
+  if(!asking&&/^(?:(?:yes|no|okay|ok|ji|confirmed|i confirm|please) )*(?:no (?:new|more|further|other) requests?(?: (?:needed|please|thanks|thank you))?|nothing (?:else|more)(?: (?:thanks|needed))?|that'?s all(?: thanks)?|no redelivery|bas itna hi|aur kuch nahi[n]?|koi (?:nayi|nai) request nahi[n]?|बस इतना ही|और कुछ नहीं|(?:कोई )?नई रिक्वेस्ट नहीं(?: चाहिए)?|दोबारा डिलीवरी नहीं चाहिए)$/.test(t))return choose('decline');
   if(/^(no|no thanks|no thank you|not now|nahi|nahin|नहीं|मत भेजो)$|\b(don't (send|submit|book|want)|do not (send|book|submit)|cancel|hold off|leave it|never mind)\b|मत भेज|रहने दो/.test(t))return choose('decline');
   result.choice=resolveDay(t,s.day);
   result.topic=question(t);

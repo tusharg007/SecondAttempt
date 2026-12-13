@@ -394,8 +394,20 @@ function suspend(){pause();quiet()}
 window.addEventListener('pagehide',suspend);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend()});
 set('engine',portable?'Browser · Local':'Local server · SQLite');
-if(!portable){
-  try{config=await api('config')}catch{}
+{
+  const bolna=node('button',portable?'Bolna setup ↗':'Bolna call lab ↗','compact');
+  bolna.onclick=()=>{
+    const link=node('a',portable?'View the setup guide on GitHub ↗':'Open the call lab on port 4181 ↗');
+    link.href=portable?'https://github.com/tusharg007/SecondAttempt#optional-bolna-web-calls':'http://127.0.0.1:4181/';
+    link.target='_blank';link.rel='noopener noreferrer';
+    modal('Talk to a Bolna agent',[
+      node('p',portable?'This demo uses browser speech. The optional local Bolna lab supports live captions for both speakers, automatic hangup and post-call transcript review.':'Run Start-Bolna.cmd in the project folder first. The lab has a Mira prompt and setup instructions for your Bolna agent.'),
+      node('p','This is a separate hosted call. Your local conversation is paused. The lab does not send your current transcript or update the courier. Bolna usage may be billed.'),
+      link
+    ]);
+  };
+  $('settings').append(bolna);
+  if(!portable)try{config=await api('config')}catch{}
 }
 cloud=!!config.voice;
 $('dgOption').disabled=!cloud;
