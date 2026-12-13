@@ -1,10 +1,12 @@
 # SecondAttempt
 
-A buyer changes Monday to Tuesday in the middle of a delivery call. The courier saves the request but the reply times out. Should the agent say it worked?
+**[Launch the live demo](https://tusharg007.github.io/SecondAttempt/)** | [Try Mira without a key](https://tusharg007.github.io/SecondAttempt/desk.html)
 
-**[Try the voice desk](https://tusharg007.github.io/SecondAttempt/)** · [See the prompt experiment](experiment.json) · [Read the incident review](INCIDENT.md) · [Inspect the SQL](lab/audit.sql)
+SecondAttempt is a missed-delivery voice agent for English, Hindi and Hinglish. Try the simulated courier workflow or connect your own Bolna agent for a live browser call.
 
-![A single Tuesday request after a missing acknowledgement](accepted.png)
+[See the prompt experiment](experiment.json) · [Read the incident review](INCIDENT.md) · [Inspect the SQL](lab/audit.sql)
+
+[![Choose between the keyless delivery demo and a Bolna web call](voice-setup.jpg)](https://tusharg007.github.io/SecondAttempt/)
 
 ## Try it in under a minute
 
@@ -15,6 +17,12 @@ A buyer changes Monday to Tuesday in the middle of a delivery call. The courier 
 5. Change to **Timeout · unresolved** in a new case. Without a receipt the same conversation ends pending. Open **Case report** to export the evidence.
 
 The workflow is inspired by [how merchants handle non-delivery reports](https://support.shiprocket.in/support/solutions/articles/43000664210-how-to-process-an-ndr-). All orders, dates and courier failures are fictional. No real courier or phone calls are involved.
+
+### What happens when the courier times out?
+
+The buyer switches from Monday to Tuesday. The courier saves Tuesday but its reply times out. Mira checks the receipt before confirming the date. The event trace shows one submission and a matching receipt.
+
+![Tuesday accepted after one submission and a receipt lookup](delivery-receipt.jpg)
 
 ## Bring your own Bolna agent on GitHub Pages
 
